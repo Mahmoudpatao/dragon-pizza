@@ -311,6 +311,78 @@
   .socials a,.map-link { color:#fff; border:1px solid #555; padding:7px 12px; border-radius:999px; }
   .copyright { opacity:.65; font-size:12px; margin-top:12px; }
 
+
+  /* =====================================================
+     الواجهة الاحترافية النهائية — Dragon Pizza
+  ===================================================== */
+  :root { --red:#c51d24; --red-dark:#79090d; --gold:#f08a24; --dark:#111; --bg:#f6f3ef; --radius:20px; }
+  body { background:var(--bg); }
+  .main-header { min-height:78px; backdrop-filter:blur(14px); background:rgba(15,15,15,.97); border-bottom:1px solid #ffffff16; box-shadow:0 8px 30px #0003; }
+  .header-brand small { color:#ffad53; letter-spacing:.2px; }
+  .brand-logo { border-color:#ffffff30; box-shadow:0 4px 18px #0008; }
+  .header-action { transition:transform .18s,background .18s; position:relative; }
+  .header-action:hover { transform:translateY(-2px); background:#ffffff20; }
+  .header-cart { background:var(--red); border-color:transparent; min-width:58px; }
+  .header-cart span { position:relative; }
+  .header-cart i { position:absolute; top:-8px; left:-13px; min-width:18px; height:18px; padding:0 4px; display:grid; place-items:center; border-radius:10px; background:#fff; color:var(--red); font:800 10px Cairo; }
+  .hero { min-height:clamp(430px,62vw,650px); margin-bottom:84px; padding:210px 16px 0; background:linear-gradient(120deg,#1a0808,#831217); }
+  .hero.has-image::before { background:linear-gradient(180deg,rgba(0,0,0,.1),rgba(0,0,0,.8)); }
+  .hero-inner { max-width:720px; padding:25px; border:1px solid #eee; border-top:0; box-shadow:0 24px 60px #0003; text-align:right; }
+  .hero h1 { font-size:clamp(32px,8vw,58px); line-height:1.08; }
+  .hero .cta { padding:13px 25px; transition:transform .18s,box-shadow .18s; box-shadow:0 8px 22px #c51d2440; }
+  .hero .cta:hover { transform:translateY(-3px); box-shadow:0 12px 30px #c51d2460; }
+  .promo-banner img { border-radius:24px; box-shadow:0 18px 45px #0002; }
+  .wrap { max-width:1240px; }
+  .search-wrap { max-width:860px; margin:0 auto 30px; }
+  .search { height:58px; border:0; padding-right:52px; box-shadow:0 10px 35px #30100012; font-size:16px; }
+  .search-wrap::before { top:15px; right:18px; }
+  .category-hub-head h2::before { content:"اكتشف المنيو"; letter-spacing:.4px; }
+  .category-grid { gap:18px; }
+  .category-card { border:0; box-shadow:0 10px 32px #39100510; transition:transform .22s,box-shadow .22s; }
+  .category-card:hover { transform:translateY(-4px); box-shadow:0 16px 38px #39100520; }
+  .category-card .cat-thumb,.category-card .cat-fallback { border-radius:18px; }
+  .category-card .cat-fallback { font-size:0; background:#181818 url('assets/dragon-pizza-logo.png') center/82% no-repeat; }
+  .home-highlights { display:grid; gap:38px; margin:34px 0 15px; }
+  .feature-section h2 { font-size:clamp(24px,6vw,34px); margin-bottom:4px; }
+  .feature-section .feature-kicker { color:var(--red); font-size:12px; font-weight:800; }
+  .feature-rail { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(245px,310px); overflow-x:auto; gap:15px; padding:16px 2px 18px; scroll-snap-type:x mandatory; scrollbar-width:none; }
+  .feature-rail::-webkit-scrollbar { display:none; }
+  .feature-card { scroll-snap-align:start; background:#fff; border-radius:20px; overflow:hidden; box-shadow:0 8px 26px #30100012; cursor:pointer; position:relative; }
+  .feature-card img,.feature-card .image-placeholder { width:100%; height:180px; object-fit:cover; }
+  .image-placeholder { background:#181818 url('assets/dragon-pizza-logo.png') center/58% no-repeat; }
+  .feature-card-body { padding:14px; }
+  .feature-card-body h3 { font-size:17px; margin-bottom:5px; }
+  .feature-card-body p { color:var(--muted); font-size:12px; min-height:38px; line-height:1.6; }
+  .feature-card-foot { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:12px; }
+  .grid { grid-template-columns:repeat(auto-fill,minmax(265px,1fr)); gap:20px; }
+  .card { border:1px solid #eee; box-shadow:0 8px 28px #30100010; }
+  .card:hover { transform:translateY(-5px); box-shadow:0 16px 38px #3010001d; }
+  .media { height:auto; aspect-ratio:4/3; background:#181818; }
+  .media > span { width:100%; height:100%; font-size:0; background:#181818 url('assets/dragon-pizza-logo.png') center/48% no-repeat; }
+  .card-body { padding:16px; }
+  .card h3 { font-size:18px; }
+  .add { min-height:40px; padding-inline:19px; }
+  .fab { bottom:max(14px,env(safe-area-inset-bottom)); border:1px solid #ffffff20; background:#141414; box-shadow:0 15px 45px #0006; }
+  .quick-wa { bottom:98px; }
+  footer { background:linear-gradient(145deg,#111,#260909); padding-bottom:110px; }
+  @media (min-width:900px) {
+    .main-header { padding-inline:max(24px,calc((100vw - 1240px)/2)); }
+    .hero { justify-content:flex-start; padding-inline:max(24px,calc((100vw - 1240px)/2)); align-items:center; margin-bottom:35px; }
+    .hero-inner { transform:none; width:570px; background:rgba(15,15,15,.82); color:#fff; border:1px solid #ffffff2c; backdrop-filter:blur(15px); }
+    .hero-inner p,.hero .trustbar span { color:#fff; }
+    .hero .trustbar span { background:#ffffff16; border-color:#ffffff28; }
+  }
+  @media (max-width:520px) {
+    .top-actions { gap:4px; }
+    .header-action { min-width:40px; width:40px; height:43px; padding:3px; }
+    .header-action b { font-size:8px; }
+    .header-cart { min-width:46px;width:46px; }
+    .hero { padding-top:180px; }
+    .hero-inner { padding:21px 18px; }
+    .category-card { min-height:138px; }
+    .feature-rail { margin-inline:-16px; padding-inline:16px; grid-auto-columns:78vw; }
+  }
+
   noscript p { text-align: center; padding: 40px 20px; font-weight: 700; }
 </style>
 </head>
@@ -321,7 +393,7 @@
 <div id="siteView">
   <header class="topbar main-header">
     <a class="brand header-brand" href="#" aria-label="الصفحة الرئيسية"><img class="brand-logo" src="assets/dragon-pizza-logo.png" alt="شعار Dragon Pizza"><span><b id="brandName">Dragon Pizza</b><small>بيتزا بطعم التنين</small></span></a>
-    <div class="top-actions"><button type="button" class="header-action" data-action="open-account"><span>👤</span><b>حسابي</b></button><button type="button" class="header-action" data-action="open-track"><span>📦</span><b>تتبع</b></button><span id="statusBadge" class="status open" role="status">مفتوح</span></div>
+    <div class="top-actions"><button type="button" class="header-action" data-action="open-account"><span>👤</span><b>حسابي</b></button><button type="button" class="header-action" data-action="open-track"><span>📦</span><b>تتبع</b></button><button type="button" class="header-action header-cart" data-action="open-cart"><span>🛒<i id="headerCartCount">0</i></span><b id="headerCartTotal">السلة</b></button><span id="statusBadge" class="status open" role="status">مفتوح</span></div>
   </header>
 
   <section class="hero">
@@ -343,6 +415,7 @@
     <div class="category-hub-head"><h2>اختار القسم</h2><button type="button" class="show-all" id="showAllCategories" data-action="show-all-categories" hidden>عرض الكل</button></div>
     <div class="category-grid" id="categoryGrid"></div>
   </section>
+  <section class="home-highlights" id="homeHighlights"></section>
   <button type="button" class="back-categories" id="backCategories" data-action="show-all-categories" hidden>→ الرجوع للأقسام</button>
   <nav class="catnav" id="catnav" aria-label="أقسام المنيو"></nav>
 
@@ -696,7 +769,7 @@
     $("categoryHub").hidden = !MENU.length;
     $("categoryGrid").innerHTML = MENU.map((cat, i) => {
       const image = safeUrl(images[cat.category] || "");
-      return `<button type="button" class="category-card${selectedCategory === cat.category ? " active" : ""}" data-action="filter-category" data-index="${i}"><span class="cat-copy"><span class="cat-name">${esc(cat.category)}</span><span class="cat-count">${cat.items.length} صنف</span></span>${image ? `<img class="cat-thumb" src="${esc(image)}" alt="${esc(cat.category)}" loading="lazy">` : `<span class="cat-fallback">${esc(cat.emoji)}</span>`}<span class="cat-arrow">‹</span></button>`;
+      return `<button type="button" class="category-card${selectedCategory === cat.category ? " active" : ""}" data-action="filter-category" data-index="${i}"><span class="cat-copy"><span class="cat-name">${esc(cat.category)}</span><span class="cat-count">${cat.items.length} صنف</span></span>${image ? `<img class="cat-thumb" src="${esc(image)}" alt="${esc(cat.category)}" loading="lazy">` : `<span class="cat-fallback" aria-hidden="true"></span>`}<span class="cat-arrow">‹</span></button>`;
     }).join("");
     $("showAllCategories").hidden = !selectedCategory;
   }
@@ -708,6 +781,7 @@
       section.hidden = !title.includes(cat.category);
     });
     $("categoryHub").hidden = true;
+    $("homeHighlights").hidden = true;
     $("menu").hidden = false;
     $("catnav").hidden = false;
     $("backCategories").hidden = false;
@@ -716,12 +790,27 @@
   function showAllCategories() {
     selectedCategory = "";
     $("categoryHub").hidden = false;
+    renderHomeHighlights();
     $("menu").hidden = true;
     $("catnav").hidden = true;
     $("backCategories").hidden = true;
     $("menuSearch").value = "";
     renderCategoryHub();
     $("categoryHub").scrollIntoView({behavior:"smooth"});
+  }
+
+  function featureCard(item) {
+    const price = itemPrice(item);
+    return `<article class="feature-card" data-product-id="${item.id}">${item.image ? `<img src="${esc(item.image)}" alt="${esc(item.name)}" loading="lazy" decoding="async">` : `<div class="image-placeholder" aria-label="لا توجد صورة"></div>`}<div class="feature-card-body"><h3>${esc(item.name)}</h3><p>${esc(item.desc || "")}</p><div class="feature-card-foot"><span class="price">${item.promoPrice != null && item.promoPrice < item.price ? `<del>${money(item.price)}</del> ${money(item.promoPrice)}` : money(price)}</span><span class="ctrl" data-ctrl="${item.id}">${ctrlHTML(item.id)}</span></div></div></article>`;
+  }
+  function renderHomeHighlights() {
+    const best = ALL.filter((x) => x.isBestseller);
+    const offers = ALL.filter((x) => x.promoPrice != null && x.promoPrice < x.price);
+    const sections = [];
+    if (best.length) sections.push(`<section class="feature-section"><span class="feature-kicker">اختيارات العملاء</span><h2>الأكثر طلبًا</h2><div class="feature-rail">${best.map(featureCard).join("")}</div></section>`);
+    if (offers.length) sections.push(`<section class="feature-section"><span class="feature-kicker">لفترة محدودة</span><h2>عروض خاصة</h2><div class="feature-rail">${offers.map(featureCard).join("")}</div></section>`);
+    $("homeHighlights").innerHTML = sections.join("");
+    $("homeHighlights").hidden = !sections.length || !!selectedCategory;
   }
 
   function renderSite() {
@@ -766,6 +855,7 @@
     $("promoBanner").hidden = !banner;
     if (banner) $("promoBannerImage").src = banner;
     renderCategoryHub();
+    renderHomeHighlights();
 
     const badge = $("statusBadge");
     badge.textContent = open ? "مفتوح" : "مقفول";
@@ -784,7 +874,7 @@
 
     const shownMenu = displayMenu();
     $("catnav").innerHTML = shownMenu.map((c, i) =>
-      `<a href="#cat-${i}">${esc(c.emoji)} ${esc(c.category)}</a>`).join("");
+      `<a href="#cat-${i}">${esc(c.category)}</a>`).join("");
 
     $("catList").innerHTML = MENU.map((c) => `<option value="${esc(c.category)}">`).join("");
 
@@ -793,7 +883,7 @@
       const catImage = safeUrl(catImages[cat.category] || "");
       return `
       <section class="cat" id="cat-${ci}">
-        <h2 class="cat-title${catImage ? " has-image" : ""}"${catImage ? ` style="background-image:url('${esc(catImage)}')"` : ""}><span>${esc(cat.emoji)} ${esc(cat.category)}</span></h2>
+        <h2 class="cat-title${catImage ? " has-image" : ""}"${catImage ? ` style="background-image:url('${esc(catImage)}')"` : ""}><span>${esc(cat.category)}</span></h2>
         <div class="grid">
           ${cat.items.map((p) => `
             <article class="card product-card" data-product-id="${p.id}">
@@ -801,7 +891,7 @@
               <div class="media">
                 ${p.image
                   ? `<img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy" decoding="async" data-emoji="${esc(cat.emoji)}">`
-                  : `<span aria-hidden="true">${esc(cat.emoji)}</span>`}
+                  : `<span aria-hidden="true"></span>`}
               </div>
               <div class="card-body">
                 <h3>${esc(p.name)}</h3>
@@ -866,7 +956,7 @@
     if (img.tagName !== "IMG") return;
     const span = document.createElement("span");
     span.setAttribute("aria-hidden", "true");
-    span.textContent = img.dataset.emoji || "🍽️";
+    span.textContent = "";
     img.replaceWith(span);
   }, true);
 
@@ -927,6 +1017,8 @@
     $("fab").classList.toggle("show", n > 0);
     $("fabCount").textContent = n;
     $("fabTotal").textContent = money(cartSubtotal());
+    $("headerCartCount").textContent = n;
+    $("headerCartTotal").textContent = "السلة";
   }
 
   function onTypeChange() {
@@ -1169,7 +1261,7 @@
     const item = getItem(id); if (!item) return;
     const sizes = item.sizes || [], extras = item.extras || [];
     $("productModalBody").innerHTML = `
-      ${item.image ? `<img class="modal-media" src="${esc(item.image)}" alt="${esc(item.name)}">` : `<div class="modal-media" style="display:grid;place-items:center;font-size:70px">🍕</div>`}
+      ${item.image ? `<img class="modal-media" src="${esc(item.image)}" alt="${esc(item.name)}">` : `<div class="modal-media image-placeholder" aria-label="لا توجد صورة"></div>`}
       <div class="modal-content"><h2 id="productModalTitle">${esc(item.name)}</h2><p>${esc(item.desc)}</p>
       ${sizes.length ? `<h3 class="section-title">اختر المقاس</h3><div class="option-list">${sizes.map((x,i) => `<label class="option"><span><input type="radio" name="modalSize" value="${i}" ${i===0?"checked":""}> ${esc(x.name)}</span><b>+ ${money(x.delta)}</b></label>`).join("")}</div>` : ""}
       ${extras.length ? `<h3 class="section-title">إضافات</h3><div class="option-list">${extras.map((x,i) => `<label class="option"><span><input type="checkbox" name="modalExtra" value="${i}"> ${esc(x.name)}</span><b>+ ${money(x.price)}</b></label>`).join("")}</div>` : ""}
@@ -1257,6 +1349,7 @@
   $("menuSearch").addEventListener("input", (e) => {
     const q = e.target.value.trim().toLowerCase();
     $("categoryHub").hidden = !!q;
+    $("homeHighlights").hidden = !!q || !!selectedCategory || !$("homeHighlights").innerHTML;
     $("menu").hidden = !q && !selectedCategory;
     $("catnav").hidden = !selectedCategory;
     $("backCategories").hidden = !selectedCategory;
