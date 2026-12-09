@@ -13,6 +13,8 @@
 <meta property="og:image" content="" id="ogImage">
 <meta property="og:url" content="" id="ogUrl">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href='data:application/manifest+json,{"name":"Dragon Pizza","short_name":"Dragon Pizza","start_url":"./","display":"standalone","background_color":"%23f7f4ef","theme_color":"%23151515","icons":[{"src":"Orange %26 White Minimalist Italian Food Promotion Pizza Poster_20261126_221736_0000.png","sizes":"any","type":"image/png"}]}' id="manifestLink">
+<script type="application/ld+json" id="restaurantSchema">{}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -609,6 +611,16 @@
     return { unitPrice:price, displayName:item.name + (names.length ? " " + names.join(" + ") : "") };
   }
 
+  function setupGrowthTools() {
+    const schema = { "@context":"https://schema.org", "@type":"Restaurant", name:SETTINGS.restaurantName||"المطعم", telephone:SETTINGS.phoneDisplay||"", address:SETTINGS.address||"", openingHours:SETTINGS.openingHours||"", priceRange:SETTINGS.currency||"جنيه", image:safeUrl(SETTINGS.heroImage||SETTINGS.ogImage||"") };
+    $("restaurantSchema").textContent = JSON.stringify(schema);
+    const appName=SETTINGS.restaurantName||"Dragon Pizza";
+    $("manifestLink").href="data:application/manifest+json,"+encodeURIComponent(JSON.stringify({name:appName,short_name:appName,start_url:"./",display:"standalone",background_color:"#f7f4ef",theme_color:"#151515",icons:[{src:"Orange & White Minimalist Italian Food Promotion Pizza Poster_20261126_221736_0000.png",sizes:"any",type:"image/png"}]}));
+    if(SETTINGS.gaId && !$("gaScript")){const x=document.createElement("script");x.id="gaScript";x.async=true;x.src=`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(SETTINGS.gaId)}`;document.head.appendChild(x);window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments)};gtag("js",new Date());gtag("config",SETTINGS.gaId);}
+    if(SETTINGS.pixelId && !window.fbq){const f=window.fbq=function(){f.callMethod?f.callMethod.apply(f,arguments):f.queue.push(arguments)};f.queue=[];f("init",SETTINGS.pixelId);f("track","PageView");const x=document.createElement("script");x.async=true;x.src="https://connect.facebook.net/en_US/fbevents.js";document.head.appendChild(x);}
+    if("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(()=>{});
+  }
+
   function renderSite() {
     const open = isOpen();
     const name = SETTINGS.restaurantName || "المطعم";
@@ -697,6 +709,7 @@
       : `<p class="loading">المنيو بيتجهز حالًا… ارجع بعد شوية 👨‍🍳</p>`;
 
     setupScrollSpy();
+    setupGrowthTools();
     onTypeChange();
   }
 
@@ -1255,7 +1268,9 @@
     { key: "instagram", label: "رابط Instagram", placeholder: "https://…" },
     { key: "facebook", label: "رابط Facebook", placeholder: "https://…" },
     { key: "tiktok", label: "رابط TikTok", placeholder: "https://…" },
-    { key: "coupons", label: "الكوبونات (JSON)", placeholder: '[{"code":"RAMADAN10","type":"percent","value":10}]' }
+    { key: "coupons", label: "الكوبونات (JSON)", placeholder: '[{"code":"RAMADAN10","type":"percent","value":10}]' },
+    { key: "gaId", label: "Google Analytics GA4 ID", placeholder: "G-XXXXXXXX" },
+    { key: "pixelId", label: "Meta Pixel ID", placeholder: "اختياري" }
   ];
 
   function renderSettingsTab() {
