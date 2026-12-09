@@ -264,7 +264,7 @@
 <div id="siteView">
   <header class="topbar">
     <div class="brand"><div class="logo" aria-hidden="true">🐉</div><span id="brandName">Dragon Pizza</span></div>
-    <div style="display:flex;align-items:center;gap:8px"><button type="button" class="a-btn ghost" data-action="open-track">تتبع طلبي</button><span id="statusBadge" class="status open" role="status">مفتوح</span></div>
+    <div style="display:flex;align-items:center;gap:8px"><button type="button" class="a-btn ghost" data-action="open-account">حسابي</button><button type="button" class="a-btn ghost" data-action="open-track">تتبع طلبي</button><span id="statusBadge" class="status open" role="status">مفتوح</span></div>
   </header>
 
   <section class="hero">
@@ -347,6 +347,12 @@
       </form>
     </div>
   </aside>
+</div>
+
+<div class="modal" id="accountModal" role="dialog" aria-modal="true" aria-labelledby="accountTitle">
+  <div class="modal-box"><button type="button" class="close-btn" data-action="close-account" style="position:absolute;top:10px;left:10px">✕</button>
+    <div class="modal-content"><h2 id="accountTitle">حسابي</h2><div id="accountBody"></div></div>
+  </div>
 </div>
 
 <div class="modal" id="trackModal" role="dialog" aria-modal="true" aria-labelledby="trackTitle">
@@ -1030,8 +1036,9 @@
     try {
       const delivery = isDelivery(), area = currentArea(), sub = cartSubtotal(), discount = couponDiscount(sub), fee = delivery && area ? area.fee : 0;
       const code = orderCode();
+      const { data:{ session:customerSession } } = await sb.auth.getSession();
       const orderItems = cartEntries().map(({id,qty,unitPrice,displayName}) => ({id,qty,unitPrice,displayName}));
-      const order = { code, items:orderItems, subtotal:sub, discount, fee, total:Math.max(0,sub-discount)+fee, customer_name:$("name").value.trim(), phone:digits($("phone").value), order_type:delivery?"delivery":"pickup", area:area?area.name:"", address:delivery?$("address").value.trim():"", notes:$("notes").value.trim(), coupon:activeCoupon?activeCoupon.code:"", status:"new" };
+      const order = { code, user_id:customerSession ? customerSession.user.id : null, items:orderItems, subtotal:sub, discount, fee, total:Math.max(0,sub-discount)+fee, customer_name:$("name").value.trim(), phone:digits($("phone").value), order_type:delivery?"delivery":"pickup", area:area?area.name:"", address:delivery?$("address").value.trim():"", notes:$("notes").value.trim(), coupon:activeCoupon?activeCoupon.code:"", status:"new" };
       const { error:orderError } = await sb.from("orders").insert(order);
       if (orderError) throw orderError;
       localStorage.setItem("dp_last_order", JSON.stringify({code,items:orderItems}));
@@ -1097,6 +1104,12 @@
       case "track-order": trackOrder(); break;
       case "repeat-order": repeatLastOrder(); break;
       case "order-status": updateOrderStatus(el.dataset.id, el.dataset.status); break;
+      case "open-account": openAccount(); break;
+      case "close-account": closeAccount(); break;
+      case "customer-login": customerLogin(); break;
+      case "customer-signup": customerSignup(); break;
+      case "customer-logout": customerLogout(); break;
+      case "save-customer-address": saveCustomerAddress(); break;
       case "open-cart": openCart(); break;
       case "close-cart": closeCart(); break;
       case "show-tab": showTab(el.dataset.tab); break;
@@ -1153,6 +1166,19 @@
   });
   $("cartList").addEventListener("input", updateSummary);
 
+  function openAccount(){ $("accountModal").classList.add("open");document.body.style.overflow="hidden";renderAccount(); }
+  function closeAccount(){ $("accountModal").classList.remove("open");document.body.style.overflow=""; }
+  async function renderAccount(){
+    const {data:{session}}=await sb.auth.getSession();
+    if(!session){$("accountBody").innerHTML=`<p class="hint">سجّل دخولك لمشاهدة طلباتك وعناوينك، أو اطلب كضيف عادي.</p><input id="customerEmail" class="field" type="email" placeholder="الإيميل"><input id="customerPass" class="field" type="password" placeholder="كلمة المرور"><div class="a-btns"><button class="a-btn" data-action="customer-login">دخول</button><button class="a-btn ghost" data-action="customer-signup">حساب جديد</button></div><p id="customerMsg" class="a-msg"></p>`;return;}
+    const [{data:orders},{data:addresses}]=await Promise.all([sb.from("orders").select("code,total,status,created_at").eq("user_id",session.user.id).order("created_at",{ascending:false}),sb.from("customer_addresses").select("*").eq("user_id",session.user.id).order("created_at",{ascending:false})]);
+    $("accountBody").innerHTML=`<p>${esc(session.user.email)}</p><button class="a-btn ghost" data-action="customer-logout">خروج</button><h3 class="section-title">عناويني</h3><input id="customerAddressName" class="field" placeholder="اسم العنوان (البيت)"><input id="customerAddressText" class="field" placeholder="العنوان بالتفصيل"><button class="a-btn" data-action="save-customer-address">حفظ العنوان</button>${(addresses||[]).map(a=>`<p class="m-item"><b>${esc(a.label)}</b><br>${esc(a.address)}</p>`).join("")}<h3 class="section-title">طلباتي</h3>${(orders||[]).map(o=>`<p class="m-item"><b>${esc(o.code)}</b> — ${money(o.total)}<br><small>${esc(ORDER_STATUS_LABELS[Math.max(0,ORDER_STATUSES.indexOf(o.status))])}</small></p>`).join("")||'<p class="hint">لا توجد طلبات بعد.</p>'}`;
+  }
+  async function customerLogin(){const {error}=await sb.auth.signInWithPassword({email:$("customerEmail").value.trim(),password:$("customerPass").value});if(error)$("customerMsg").textContent="بيانات الدخول غير صحيحة";else renderAccount();}
+  async function customerSignup(){const {error}=await sb.auth.signUp({email:$("customerEmail").value.trim(),password:$("customerPass").value});if(error)$("customerMsg").textContent=error.message;else $("customerMsg").textContent="تم إنشاء الحساب — راجع إيميلك للتأكيد ✅";}
+  async function customerLogout(){await sb.auth.signOut();renderAccount();}
+  async function saveCustomerAddress(){const {data:{session}}=await sb.auth.getSession();if(!session)return;const label=$("customerAddressName").value.trim(),address=$("customerAddressText").value.trim();if(!address)return;const {error}=await sb.from("customer_addresses").insert({user_id:session.user.id,label:label||"عنواني",address});if(error)toast("تعذر حفظ العنوان");else{toast("تم حفظ العنوان ✅");renderAccount();}}
+
   /* =====================================================
      9) لوحة التحكم: المصادقة
   ===================================================== */
@@ -1186,12 +1212,17 @@
     }
   }
 
-  function refreshAuthUI() {
-    const inPanel = !!adminUser;
+  async function refreshAuthUI() {
+    let inPanel = false;
+    if (adminUser) {
+      const { data } = await sb.from("profiles").select("is_admin").eq("id", adminUser.id).maybeSingle();
+      inPanel = !!(data && data.is_admin);
+    }
     $("loginBox").hidden = inPanel;
     $("panel").hidden = !inPanel;
     $("logoutBtn").hidden = !inPanel;
     if (inPanel) showTab(currentTab || "settings");
+    else if (adminUser && currentAdmin) showLogin("الحساب ده مش مسؤول لوحة التحكم.");
   }
 
   async function login() {
