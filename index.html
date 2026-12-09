@@ -209,6 +209,17 @@
 
 
 
+
+  /* التواصل وتتبع الطلب */
+  .quick-wa { position:fixed; right:16px; bottom:90px; z-index:24; width:48px; height:48px; border-radius:50%; background:var(--green); color:#fff; display:grid; place-items:center; text-decoration:none; font-size:23px; box-shadow:0 6px 20px #0003; }
+  .track-box { max-width:540px; }
+  .progress { display:flex; justify-content:space-between; gap:2px; margin:20px 0; direction:rtl; }
+  .progress span { flex:1; height:7px; background:#ddd; border-radius:8px; }
+  .progress span.done { background:var(--green); }
+  .status-labels { display:grid; grid-template-columns:repeat(5,1fr); font-size:9px; text-align:center; gap:3px; }
+  .repeat-order { margin:0 0 15px; background:#fff8e7; border:1px solid #f3d58a; padding:12px; border-radius:14px; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .orders-table { display:grid; gap:10px; }
+
   /* تفاصيل المنتج والمفضلة والكوبونات */
   .product-card { position:relative; cursor:pointer; }
   .fav-btn { position:absolute; top:10px; left:10px; z-index:2; border:0; background:rgba(255,255,255,.92); width:38px; height:38px; border-radius:50%; cursor:pointer; font-size:19px; box-shadow:0 3px 12px #0002; }
@@ -251,7 +262,7 @@
 <div id="siteView">
   <header class="topbar">
     <div class="brand"><div class="logo" aria-hidden="true">🐉</div><span id="brandName">Dragon Pizza</span></div>
-    <span id="statusBadge" class="status open" role="status">مفتوح</span>
+    <div style="display:flex;align-items:center;gap:8px"><button type="button" class="a-btn ghost" data-action="open-track">تتبع طلبي</button><span id="statusBadge" class="status open" role="status">مفتوح</span></div>
   </header>
 
   <section class="hero">
@@ -268,6 +279,7 @@
   <nav class="catnav" id="catnav" aria-label="أقسام المنيو"></nav>
 
   <main class="wrap" id="menuTop">
+    <div class="repeat-order" id="repeatOrder" hidden><span>🔁 اطلب نفس طلبك السابق</span><button type="button" class="a-btn" data-action="repeat-order">إعادة الطلب</button></div>
     <div class="search-wrap"><input id="menuSearch" class="search" type="search" placeholder="ابحث في المنيو…" aria-label="البحث في المنيو"></div>
     <div id="menu" aria-live="polite"><p class="loading">جاري تحميل المنيو…</p></div>
   </main>
@@ -282,6 +294,7 @@
     <p class="copyright">🐉 <span id="copyrightName">Dragon Pizza</span> — جميع الحقوق محفوظة © <span id="copyrightYear"></span></p>
   </footer>
 
+  <a class="quick-wa" id="quickWa" href="#" target="_blank" rel="noopener" aria-label="تواصل واتساب">💬</a>
   <button class="fab" id="fab" type="button" aria-label="عرض سلة الطلب">
     <span class="count" id="fabCount">0</span>
     <span>عرض السلة</span>
@@ -334,6 +347,14 @@
   </aside>
 </div>
 
+<div class="modal" id="trackModal" role="dialog" aria-modal="true" aria-labelledby="trackTitle">
+  <div class="modal-box track-box"><button type="button" class="close-btn" data-action="close-track" style="position:absolute;top:10px;left:10px">✕</button>
+    <div class="modal-content"><h2 id="trackTitle">تتبع طلبي</h2><p class="hint">اكتب رقم الطلب أو رقم الموبايل</p>
+      <div class="coupon-row"><input id="trackQuery" class="field" placeholder="DP-4821 أو رقم الموبايل"><button type="button" class="a-btn" data-action="track-order">تتبع</button></div>
+      <div id="trackResult"></div>
+    </div></div>
+</div>
+
 <div class="modal" id="productModal" role="dialog" aria-modal="true" aria-labelledby="productModalTitle">
   <div class="modal-box">
     <button type="button" class="close-btn" data-action="close-product" aria-label="إغلاق" style="position:absolute;top:10px;left:10px;z-index:3">✕</button>
@@ -369,10 +390,12 @@
         <button type="button" class="tab active" data-tab="settings">الإعدادات</button>
         <button type="button" class="tab" data-tab="areas">المناطق</button>
         <button type="button" class="tab" data-tab="menu">المنيو</button>
+        <button type="button" class="tab" data-tab="orders">الطلبات</button>
       </nav>
       <section id="tab-settings" class="tabpane"></section>
       <section id="tab-areas" class="tabpane" hidden></section>
       <section id="tab-menu" class="tabpane" hidden></section>
+      <section id="tab-orders" class="tabpane" hidden></section>
     </div>
   </div>
 </div>
@@ -618,6 +641,11 @@
     const phone = digits(SETTINGS.phoneDisplay);
     $("footPhone").textContent = SETTINGS.phoneDisplay || "";
     $("footPhone").href = phone ? "tel:+" + phone.replace(/^00/, "") : "#";
+    $("quickWa").href = waNumber() ? `https://wa.me/${waNumber()}` : "#";
+    $("quickWa").hidden = !waNumber();
+    $("repeatOrder").hidden = !localStorage.getItem("dp_last_order");
+    const saved = settingJSON("_savedAddress", null) || (() => { try { return JSON.parse(localStorage.getItem("dp_saved_address")); } catch (_) { return null; } })();
+    if (saved) { $("address").value = saved.address || ""; const ai = AREAS.findIndex((a)=>a.name===saved.area); if(ai>=0) $("area").value=String(ai); }
 
     const badge = $("statusBadge");
     badge.textContent = open ? "مفتوح" : "مقفول";
@@ -956,6 +984,23 @@
     return lines.join("\n");
   }
 
+  const ORDER_STATUSES = ["new", "confirmed", "preparing", "on_the_way", "delivered"];
+  const ORDER_STATUS_LABELS = ["جديد", "تم التأكيد", "في التحضير", "في الطريق", "تم التسليم"];
+  function orderCode() { return "DP-" + String(Math.floor(1000 + Math.random() * 9000)); }
+  async function trackOrder() {
+    const q=$("trackQuery").value.trim(); if(!q)return;
+    const cleanPhone=digits(q); let req=sb.from("orders").select("*").order("created_at",{ascending:false}).limit(1);
+    req = /^DP-/i.test(q) ? req.eq("code",q.toUpperCase()) : req.eq("phone",cleanPhone);
+    const {data,error}=await req; if(error||!data||!data.length){$("trackResult").innerHTML='<p class="errorbox">مفيش طلب بالبيانات دي</p>';return;}
+    const o=data[0], idx=Math.max(0,ORDER_STATUSES.indexOf(o.status));
+    $("trackResult").innerHTML=`<h3 style="margin-top:18px">طلب ${esc(o.code)}</h3><div class="progress">${ORDER_STATUSES.map((_,i)=>`<span class="${i<=idx?"done":""}"></span>`).join("")}</div><div class="status-labels">${ORDER_STATUS_LABELS.map(esc).map(x=>`<span>${x}</span>`).join("")}</div><p style="margin-top:18px">الحالة: <b>${ORDER_STATUS_LABELS[idx]}</b></p>`;
+  }
+  function repeatLastOrder() {
+    try { const last=JSON.parse(localStorage.getItem("dp_last_order")); cart={}; (last.items||[]).forEach((x)=>cart[x.id]=x.qty); saveCart(); renderCart(); toast("رجعنا طلبك السابق للسلة ✅"); } catch(_){ toast("تعذر استرجاع الطلب"); }
+  }
+  function openTrack(){ $("trackModal").classList.add("open"); document.body.style.overflow="hidden"; }
+  function closeTrack(){ $("trackModal").classList.remove("open"); document.body.style.overflow=""; }
+
   async function sendOrder() {
     if (sending) return;
     if (!validate()) return;
@@ -970,7 +1015,16 @@
     refreshSendState(true);
 
     try {
-      const url = `https://wa.me/${wa}?text=${encodeURIComponent(buildOrderMessage())}`;
+      const delivery = isDelivery(), area = currentArea(), sub = cartSubtotal(), discount = couponDiscount(sub), fee = delivery && area ? area.fee : 0;
+      const code = orderCode();
+      const orderItems = cartEntries().map(({id,qty,unitPrice,displayName}) => ({id,qty,unitPrice,displayName}));
+      const order = { code, items:orderItems, subtotal:sub, discount, fee, total:Math.max(0,sub-discount)+fee, customer_name:$("name").value.trim(), phone:digits($("phone").value), order_type:delivery?"delivery":"pickup", area:area?area.name:"", address:delivery?$("address").value.trim():"", notes:$("notes").value.trim(), coupon:activeCoupon?activeCoupon.code:"", status:"new" };
+      const { error:orderError } = await sb.from("orders").insert(order);
+      if (orderError) throw orderError;
+      localStorage.setItem("dp_last_order", JSON.stringify({code,items:orderItems}));
+      if(delivery) localStorage.setItem("dp_saved_address",JSON.stringify({area:area?area.name:"",address:$("address").value.trim()}));
+      const message = buildOrderMessage() + `\n🧾 رقم الطلب: ${code}`;
+      const url = `https://wa.me/${wa}?text=${encodeURIComponent(message)}`;
       const win = window.open(url, "_blank", "noopener");
       if (!win) toast("افتح النوافذ المنبثقة عشان نكمل الطلب.");
       else toast("تم تجهيز طلبك ✅");
@@ -1025,6 +1079,11 @@
       case "close-product": closeProduct(); break;
       case "add-configured": addConfigured(id); break;
       case "apply-coupon": applyCoupon(); break;
+      case "open-track": openTrack(); break;
+      case "close-track": closeTrack(); break;
+      case "track-order": trackOrder(); break;
+      case "repeat-order": repeatLastOrder(); break;
+      case "order-status": updateOrderStatus(el.dataset.id, el.dataset.status); break;
       case "open-cart": openCart(); break;
       case "close-cart": closeCart(); break;
       case "show-tab": showTab(el.dataset.tab); break;
@@ -1168,12 +1227,13 @@
     currentTab = name;
     document.querySelectorAll(".tab").forEach((t) =>
       t.classList.toggle("active", t.dataset.tab === name));
-    ["settings", "areas", "menu"].forEach((t) => {
+    ["settings", "areas", "menu", "orders"].forEach((t) => {
       $("tab-" + t).hidden = t !== name;
     });
     if (name === "settings") renderSettingsTab();
     else if (name === "areas") renderAreasTab();
     else if (name === "menu") renderMenuTab();
+    else if (name === "orders") renderOrdersTab();
   }
 
   const SETTING_FIELDS = [
@@ -1335,6 +1395,15 @@
       renderAreasTab();
     } catch (err) { console.error(err); adminMsg("تعذر الحذف."); }
   }
+
+  async function renderOrdersTab(status="all") {
+    $("tab-orders").innerHTML=`<div class="a-box"><h3>الطلبات</h3><select id="orderFilter" class="a-input"><option value="all">الكل</option>${ORDER_STATUSES.map((x,i)=>`<option value="${x}" ${status===x?"selected":""}>${ORDER_STATUS_LABELS[i]}</option>`).join("")}</select><div id="ordersList" class="orders-table"><p>جاري التحميل…</p></div></div>`;
+    $("orderFilter").onchange=()=>renderOrdersTab($("orderFilter").value);
+    let req=sb.from("orders").select("*").order("created_at",{ascending:false}).limit(100); if(status!=="all")req=req.eq("status",status);
+    const {data,error}=await req; if(error){$("ordersList").innerHTML='<p>تعذر تحميل الطلبات</p>';return;}
+    $("ordersList").innerHTML=(data||[]).map((o)=>`<div class="m-item"><div class="m-head"><b>${esc(o.code)} — ${esc(o.customer_name)}</b><span class="pill on">${esc(ORDER_STATUS_LABELS[Math.max(0,ORDER_STATUSES.indexOf(o.status))])}</span></div><p>${esc(o.phone)} — ${money(o.total)}</p><p class="hint">${new Date(o.created_at).toLocaleString("ar-EG")}</p><div class="a-btns">${ORDER_STATUSES.map((x,i)=>`<button class="a-btn ghost" data-action="order-status" data-id="${o.id}" data-status="${x}">${ORDER_STATUS_LABELS[i]}</button>`).join("")}</div></div>`).join("")||'<p>لا توجد طلبات</p>';
+  }
+  async function updateOrderStatus(id,status){const {error}=await sb.from("orders").update({status}).eq("id",id);if(error)adminMsg("تعذر تحديث الحالة");else{adminMsg("تم تحديث الطلب ✅",true);renderOrdersTab($("orderFilter")?$("orderFilter").value:"all");}}
 
   /* =====================================================
      12) لوحة التحكم: المنيو
