@@ -208,6 +208,22 @@
   .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
 
 
+
+  /* تفاصيل المنتج والمفضلة والكوبونات */
+  .product-card { position:relative; cursor:pointer; }
+  .fav-btn { position:absolute; top:10px; left:10px; z-index:2; border:0; background:rgba(255,255,255,.92); width:38px; height:38px; border-radius:50%; cursor:pointer; font-size:19px; box-shadow:0 3px 12px #0002; }
+  .modal { position:fixed; inset:0; z-index:80; display:none; place-items:end center; background:#0008; padding-top:30px; }
+  .modal.open { display:grid; }
+  .modal-box { background:#fff; width:min(560px,100%); max-height:92vh; overflow:auto; border-radius:22px 22px 0 0; position:relative; }
+  .modal-media { width:100%; aspect-ratio:16/10; object-fit:cover; background:#fff1df; }
+  .modal-content { padding:18px; }
+  .option-list { display:grid; gap:8px; margin:8px 0 16px; }
+  .option { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 12px; border:1px solid var(--line); border-radius:12px; }
+  .modal-add { width:100%; border:0; background:var(--red); color:#fff; padding:14px; border-radius:14px; font-weight:800; cursor:pointer; }
+  .coupon-row { display:flex; gap:7px; margin-top:14px; }
+  .coupon-row .field { margin:0; }
+  .discount-row { color:#1e8e3e; font-weight:700; }
+
   /* تحسينات الهوية والبحث والأقسام الذكية */
   .hero.has-image { background-position:center; background-size:cover; }
   .hero.has-image::before { content:""; position:absolute; inset:0; background:rgba(0,0,0,.5); }
@@ -301,8 +317,11 @@
 
         <textarea id="notes" class="field" rows="2" placeholder="ملاحظات (اختياري)" maxlength="300"></textarea>
 
+        <div class="coupon-row"><input id="couponInput" class="field" placeholder="كود الخصم"><button type="button" class="a-btn" data-action="apply-coupon">تطبيق</button></div>
+        <small class="err" id="couponMsg" hidden></small>
         <div class="summary">
           <div class="row"><span>المجموع</span><span id="subTxt">0</span></div>
+          <div class="row discount-row" id="discountRow" hidden><span>الخصم</span><span id="discountTxt">0</span></div>
           <div class="row" id="feeRow" hidden><span>رسوم التوصيل</span><span id="feeTxt">0</span></div>
           <div class="row grand"><span>الإجمالي</span><span id="grandTxt">0</span></div>
         </div>
@@ -313,6 +332,13 @@
       </form>
     </div>
   </aside>
+</div>
+
+<div class="modal" id="productModal" role="dialog" aria-modal="true" aria-labelledby="productModalTitle">
+  <div class="modal-box">
+    <button type="button" class="close-btn" data-action="close-product" aria-label="إغلاق" style="position:absolute;top:10px;left:10px;z-index:3">✕</button>
+    <div id="productModalBody"></div>
+  </div>
 </div>
 
 <!-- ======================= لوحة التحكم ======================= -->
@@ -411,6 +437,8 @@
   let MENU = [];           // [{ category, emoji, items:[] }]
   let ALL = [];            // كل الأصناف مسطحة
   let cart = loadCart();
+  let favorites = loadFavorites();
+  let activeCoupon = null;
   let sending = false;
 
   function loadCart() {
@@ -422,6 +450,11 @@
   function saveCart() {
     try { localStorage.setItem(CART_KEY, JSON.stringify(cart)); } catch (_) {}
   }
+  function loadFavorites() {
+    try { return JSON.parse(localStorage.getItem("dp_favorites") || "[]"); } catch (_) { return []; }
+  }
+  function saveFavorites() { try { localStorage.setItem("dp_favorites", JSON.stringify(favorites)); } catch (_) {} }
+
 
   /* =====================================================
      3) التوجيه بين الموقع واللوحة (#admin)
@@ -481,7 +514,7 @@
       // نظّف السلة من أصناف لم تعد موجودة أو متاحة
       let dirty = false;
       for (const id of Object.keys(cart)) {
-        if (!ALL.some((i) => i.id === id) || !(cart[id] > 0)) { delete cart[id]; dirty = true; }
+        if (!ALL.some((i) => i.id === baseId(id)) || !(cart[id] > 0)) { delete cart[id]; dirty = true; }
       }
       if (dirty) saveCart();
 
@@ -515,6 +548,8 @@
         promoPrice: r.promo_price == null ? null : Number(r.promo_price),
         isBestseller: !!r.is_bestseller,
         isNew: !!r.is_new || (r.created_at && Date.now() - new Date(r.created_at).getTime() <= 14 * 86400000),
+        sizes: Array.isArray(r.sizes) ? r.sizes : [],
+        extras: Array.isArray(r.extras) ? r.extras : [],
         image: safeUrl(r.image || "")
       });
     });
@@ -527,6 +562,7 @@
 
   function displayMenu() {
     const smart = [
+      { category: "المفضلة", emoji: "❤️", items: ALL.filter((x) => favorites.includes(x.id)) },
       { category: "الأكثر مبيعًا", emoji: "⭐", items: ALL.filter((x) => x.isBestseller) },
       { category: "جديد", emoji: "✨", items: ALL.filter((x) => x.isNew) },
       { category: "عروض", emoji: "🔥", items: ALL.filter((x) => x.promoPrice != null && x.promoPrice < x.price) }
@@ -536,8 +572,19 @@
 
   const isOpen = () => SETTINGS.isOpen !== "no";
   const showPickup = () => SETTINGS.showPickup === "yes";
-  const getItem = (id) => ALL.find((i) => i.id === id);
+  const baseId = (key) => String(key).split("::")[0];
+  const getItem = (key) => ALL.find((i) => i.id === baseId(key));
   const itemPrice = (item) => item && item.promoPrice != null && item.promoPrice < item.price ? item.promoPrice : item.price;
+  function cartChoice(key) {
+    try { return JSON.parse(decodeURIComponent(String(key).split("::")[1] || "")); } catch (_) { return { size:null, extras:[] }; }
+  }
+  function cartKey(id, choice) { return choice ? `${id}::${encodeURIComponent(JSON.stringify(choice))}` : String(id); }
+  function lineDetails(key, item) {
+    const choice = cartChoice(key); let price = itemPrice(item); const names = [];
+    if (choice.size) { price += Number(choice.size.delta) || 0; names.push(choice.size.name); }
+    (choice.extras || []).forEach((x) => { price += Number(x.price) || 0; names.push(x.name); });
+    return { unitPrice:price, displayName:item.name + (names.length ? " " + names.join(" + ") : "") };
+  }
 
   function renderSite() {
     const open = isOpen();
@@ -601,7 +648,8 @@
         <h2 class="cat-title${catImage ? " has-image" : ""}"${catImage ? ` style="background-image:url('${esc(catImage)}')"` : ""}><span>${esc(cat.emoji)} ${esc(cat.category)}</span></h2>
         <div class="grid">
           ${cat.items.map((p) => `
-            <article class="card">
+            <article class="card product-card" data-product-id="${p.id}">
+              <button type="button" class="fav-btn" data-action="favorite" data-id="${p.id}" aria-label="المفضلة">${favorites.includes(p.id) ? "❤️" : "🤍"}</button>
               <div class="media">
                 ${p.image
                   ? `<img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy" decoding="async" data-emoji="${esc(cat.emoji)}">`
@@ -638,7 +686,8 @@
   }
 
   function updateCardControl(id) {
-    document.querySelectorAll(`[data-ctrl="${id}"]`).forEach((el) => { el.innerHTML = ctrlHTML(id); });
+    const cardId = baseId(id);
+    document.querySelectorAll(`[data-ctrl="${cardId}"]`).forEach((el) => { el.innerHTML = ctrlHTML(cardId); });
   }
 
   // تمييز القسم الحالي أثناء التمرير
@@ -672,11 +721,11 @@
   ===================================================== */
   const cartEntries = () =>
     Object.entries(cart)
-      .map(([id, qty]) => ({ item: getItem(id), qty: Number(qty) }))
+      .map(([id, qty]) => { const item = getItem(id); return { id, item, qty:Number(qty), ...(item ? lineDetails(id, item) : {}) }; })
       .filter((x) => x.item && x.qty > 0);
 
   const cartCount = () => cartEntries().reduce((s, x) => s + x.qty, 0);
-  const cartSubtotal = () => cartEntries().reduce((s, x) => s + itemPrice(x.item) * x.qty, 0);
+  const cartSubtotal = () => cartEntries().reduce((s, x) => s + x.unitPrice * x.qty, 0);
 
   const isDelivery = () => $("orderType").value !== "pickup";
   function currentArea() {
@@ -698,18 +747,18 @@
 
     // عناصر السلة
     $("cartList").innerHTML = entries.length
-      ? entries.map(({ item, qty }) => `
+      ? entries.map(({ id, item, qty, unitPrice, displayName }) => `
           <div class="line">
             <div class="line-info">
-              <b>${esc(item.name)}</b>
-              <small>${money(itemPrice(item))} × ${qty}</small>
+              <b>${esc(displayName)}</b>
+              <small>${money(unitPrice)} × ${qty}</small>
             </div>
             <div style="display:flex;align-items:center;gap:10px">
-              <span class="line-total">${money(itemPrice(item) * qty)}</span>
+              <span class="line-total">${money(unitPrice * qty)}</span>
               <span class="stepper sm">
-                <button type="button" data-action="minus" data-id="${item.id}" aria-label="إنقاص ${esc(item.name)}">−</button>
+                <button type="button" data-action="minus" data-id="${esc(id)}" aria-label="إنقاص ${esc(displayName)}">−</button>
                 <span>${qty}</span>
-                <button type="button" data-action="plus" data-id="${item.id}" aria-label="زيادة ${esc(item.name)}">+</button>
+                <button type="button" data-action="plus" data-id="${esc(id)}" aria-label="زيادة ${esc(displayName)}">+</button>
               </span>
             </div>
           </div>`).join("")
@@ -732,14 +781,30 @@
     updateSummary();
   }
 
+  function couponDiscount(sub) {
+    if (!activeCoupon) return 0;
+    return activeCoupon.type === "percent" ? sub * Math.min(100, Number(activeCoupon.value) || 0) / 100 : Math.min(sub, Number(activeCoupon.value) || 0);
+  }
+  function applyCoupon() {
+    const code = $("couponInput").value.trim().toUpperCase();
+    const coupons = settingJSON("coupons", []);
+    activeCoupon = coupons.find((x) => String(x.code || "").toUpperCase() === code) || null;
+    $("couponMsg").hidden = false;
+    $("couponMsg").textContent = activeCoupon ? "تم تطبيق الكوبون ✅" : "الكوبون غير صحيح";
+    updateSummary();
+  }
+
   function updateSummary() {
     const delivery = isDelivery();
     const area = currentArea();
     const sub = cartSubtotal();
     const fee = delivery && area ? area.fee : 0;
-    const grand = sub + fee;
+    const discount = couponDiscount(sub);
+    const grand = Math.max(0, sub - discount) + fee;
 
     $("subTxt").textContent = money(sub);
+    $("discountRow").hidden = discount <= 0;
+    $("discountTxt").textContent = "− " + money(discount);
     $("feeRow").hidden = !delivery;
     $("feeTxt").textContent = money(fee);
     $("grandTxt").textContent = money(grand);
@@ -868,13 +933,15 @@
     const lines = [
       `*طلب جديد من ${name}* 🐉`,
       "────────────────",
-      ...cartEntries().map(({ item, qty }) =>
-        `${qty}× ${item.name} — ${money(itemPrice(item) * qty)}`),
+      ...cartEntries().map(({ qty, unitPrice, displayName }) =>
+        `${qty}× ${displayName} — ${money(unitPrice * qty)}`),
       "────────────────",
       `المجموع: ${money(sub)}`
     ];
+    const discount = couponDiscount(sub);
+    if (activeCoupon) lines.push(`الكوبون: ${activeCoupon.code} — خصم ${money(discount)}`);
     if (delivery) lines.push(`رسوم التوصيل: ${money(fee)}`);
-    lines.push(`*الإجمالي: ${money(sub + fee)}*`);
+    lines.push(`*الإجمالي: ${money(Math.max(0, sub - discount) + fee)}*`);
     lines.push("");
     lines.push(`👤 الاسم: ${$("name").value.trim()}`);
     lines.push(`📱 التليفون: ${$("phone").value.trim()}`);
@@ -917,12 +984,36 @@
     }
   }
 
+  function openProduct(id) {
+    const item = getItem(id); if (!item) return;
+    const sizes = item.sizes || [], extras = item.extras || [];
+    $("productModalBody").innerHTML = `
+      ${item.image ? `<img class="modal-media" src="${esc(item.image)}" alt="${esc(item.name)}">` : `<div class="modal-media" style="display:grid;place-items:center;font-size:70px">🍕</div>`}
+      <div class="modal-content"><h2 id="productModalTitle">${esc(item.name)}</h2><p>${esc(item.desc)}</p>
+      ${sizes.length ? `<h3 class="section-title">اختر المقاس</h3><div class="option-list">${sizes.map((x,i) => `<label class="option"><span><input type="radio" name="modalSize" value="${i}" ${i===0?"checked":""}> ${esc(x.name)}</span><b>+ ${money(x.delta)}</b></label>`).join("")}</div>` : ""}
+      ${extras.length ? `<h3 class="section-title">إضافات</h3><div class="option-list">${extras.map((x,i) => `<label class="option"><span><input type="checkbox" name="modalExtra" value="${i}"> ${esc(x.name)}</span><b>+ ${money(x.price)}</b></label>`).join("")}</div>` : ""}
+      <button type="button" class="modal-add" data-action="add-configured" data-id="${item.id}">أضف للسلة — ${money(itemPrice(item))}</button></div>`;
+    $("productModal").classList.add("open"); document.body.style.overflow="hidden";
+  }
+  function closeProduct() { $("productModal").classList.remove("open"); document.body.style.overflow=""; }
+  function addConfigured(id) {
+    const item=getItem(id); if(!item)return;
+    const sizeEl=document.querySelector('input[name="modalSize"]:checked');
+    const size=sizeEl ? item.sizes[Number(sizeEl.value)] : null;
+    const extras=[...document.querySelectorAll('input[name="modalExtra"]:checked')].map((x)=>item.extras[Number(x.value)]);
+    const key=cartKey(item.id,{size,extras}); setQty(key,(Number(cart[key])||0)+1); closeProduct(); toast("اتضاف للسلة 🛒");
+  }
+  function toggleFavorite(id) {
+    favorites = favorites.includes(id) ? favorites.filter((x)=>x!==id) : [...favorites,id];
+    saveFavorites(); renderSite(); renderCart();
+  }
+
   /* =====================================================
      8) الأحداث العامة (تفويض بدل الـ onclick)
   ===================================================== */
   document.addEventListener("click", (e) => {
     const el = e.target.closest("[data-action]");
-    if (!el) return;
+    if (!el) { const card = e.target.closest("[data-product-id]"); if (card) openProduct(card.dataset.productId); return; }
     const { action, id } = el.dataset;
 
     switch (action) {
@@ -930,6 +1021,10 @@
       case "plus": setQty(id, (Number(cart[id]) || 0) + 1); break;
       case "minus": setQty(id, (Number(cart[id]) || 0) - 1); break;
       case "retry": loadSite(); break;
+      case "favorite": toggleFavorite(id); break;
+      case "close-product": closeProduct(); break;
+      case "add-configured": addConfigured(id); break;
+      case "apply-coupon": applyCoupon(); break;
       case "open-cart": openCart(); break;
       case "close-cart": closeCart(); break;
       case "show-tab": showTab(el.dataset.tab); break;
@@ -1099,7 +1194,8 @@
     { key: "categoryImages", label: "صور الأقسام (JSON)", placeholder: "{\"بيتزا\":\"https://…\"}" },
     { key: "instagram", label: "رابط Instagram", placeholder: "https://…" },
     { key: "facebook", label: "رابط Facebook", placeholder: "https://…" },
-    { key: "tiktok", label: "رابط TikTok", placeholder: "https://…" }
+    { key: "tiktok", label: "رابط TikTok", placeholder: "https://…" },
+    { key: "coupons", label: "الكوبونات (JSON)", placeholder: '[{"code":"RAMADAN10","type":"percent","value":10}]' }
   ];
 
   function renderSettingsTab() {
@@ -1254,6 +1350,8 @@
           <input class="a-input" id="newItemEmoji" placeholder="إيموجي (اختياري)" style="max-width:110px">
         </div>
         <input class="a-input" id="newItemDesc" placeholder="الوصف (اختياري)">
+        <input class="a-input" id="newItemSizes" placeholder='المقاسات JSON مثال: [{"name":"كبير","delta":60}]'>
+        <input class="a-input" id="newItemExtras" placeholder='الإضافات JSON مثال: [{"name":"جبن","price":15}]'>
         <label class="a-label" for="newItemFile">📱 ارفع صورة من الموبايل (أو اترك الرابط تحت)</label>
         <input class="a-input" id="newItemFile" type="file" accept="image/*" data-image-upload="new">
         <input class="a-input" id="newItemImage" type="url" inputmode="url" placeholder="رابط الصورة https://… (اختياري)">
@@ -1301,6 +1399,9 @@
             <input class="a-input" data-f="emoji" value="${esc(r.emoji || "")}" placeholder="إيموجي" style="max-width:90px">
           </div>
           <input class="a-input" data-f="description" value="${esc(r.description || "")}" placeholder="الوصف">
+          <input class="a-input" data-f="sizes" value="${esc(JSON.stringify(r.sizes || []))}" placeholder="المقاسات JSON">
+          <input class="a-input" data-f="extras" value="${esc(JSON.stringify(r.extras || []))}" placeholder="الإضافات JSON">
+          <div class="a-row"><label class="a-check"><input type="checkbox" data-f="is_bestseller" ${r.is_bestseller ? "checked" : ""}> الأكثر مبيعًا</label><label class="a-check"><input type="checkbox" data-f="is_new" ${r.is_new ? "checked" : ""}> جديد</label><input class="a-input" data-f="promo_price" type="number" min="0" value="${r.promo_price == null ? "" : Number(r.promo_price)}" placeholder="سعر العرض"></div>
           <label class="a-label">📱 صورة من الموبايل</label>
           <input class="a-input" type="file" accept="image/*" data-image-upload="item" data-id="${r.id}">
           <input class="a-input" data-f="image" type="url" value="${esc(r.image || "")}" placeholder="رابط الصورة">
@@ -1407,8 +1508,10 @@
     if (!name) { adminMsg("اكتب اسم الصنف."); return; }
     if (!(price >= 0)) { adminMsg("اكتب سعر صحيح."); return; }
     try {
+      const sizes = $("newItemSizes").value.trim() ? JSON.parse($("newItemSizes").value) : [];
+      const extras = $("newItemExtras").value.trim() ? JSON.parse($("newItemExtras").value) : [];
       const { error } = await sb.from("menu_items").insert({
-        name, price, category,
+        name, price, category, sizes, extras,
         description: $("newItemDesc").value.trim(),
         image: $("newItemFile").dataset.uploadedUrl || $("newItemImage").value.trim(),
         emoji: $("newItemEmoji").value.trim() || "🍕",
@@ -1434,6 +1537,11 @@
         emoji: val("emoji").value.trim(),
         description: val("description").value.trim(),
         image: val("image").value.trim(),
+        sizes: JSON.parse(val("sizes").value || "[]"),
+        extras: JSON.parse(val("extras").value || "[]"),
+        is_bestseller: val("is_bestseller").checked,
+        is_new: val("is_new").checked,
+        promo_price: val("promo_price").value === "" ? null : Number(val("promo_price").value),
         available: val("available").checked
       }).eq("id", id);
       if (error) throw error;
