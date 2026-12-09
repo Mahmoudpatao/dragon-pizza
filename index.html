@@ -13,7 +13,7 @@
 <meta property="og:image" content="" id="ogImage">
 <meta property="og:url" content="" id="ogUrl">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="manifest" href='data:application/manifest+json,{"name":"Dragon Pizza","short_name":"Dragon Pizza","start_url":"./","display":"standalone","background_color":"%23f7f4ef","theme_color":"%23151515","icons":[{"src":"Orange %26 White Minimalist Italian Food Promotion Pizza Poster_20261126_221736_0000.png","sizes":"any","type":"image/png"}]}' id="manifestLink">
+<link rel="manifest" href="manifest.json">
 <script type="application/ld+json" id="restaurantSchema">{}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -812,11 +812,9 @@
   function setupGrowthTools() {
     const schema = { "@context":"https://schema.org", "@type":"Restaurant", name:SETTINGS.restaurantName||"المطعم", telephone:SETTINGS.phoneDisplay||"", address:SETTINGS.address||"", openingHours:SETTINGS.openingHours||"", priceRange:SETTINGS.currency||"جنيه", image:safeUrl(SETTINGS.heroImage||SETTINGS.ogImage||"") };
     $("restaurantSchema").textContent = JSON.stringify(schema);
-    const appName=SETTINGS.restaurantName||"Dragon Pizza";
-    $("manifestLink").href="data:application/manifest+json,"+encodeURIComponent(JSON.stringify({name:appName,short_name:appName,start_url:"./",display:"standalone",background_color:"#f7f4ef",theme_color:"#151515",icons:[{src:"Orange & White Minimalist Italian Food Promotion Pizza Poster_20261126_221736_0000.png",sizes:"any",type:"image/png"}]}));
     if(SETTINGS.gaId && !$("gaScript")){const x=document.createElement("script");x.id="gaScript";x.async=true;x.src=`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(SETTINGS.gaId)}`;document.head.appendChild(x);window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments)};gtag("js",new Date());gtag("config",SETTINGS.gaId);}
     if(SETTINGS.pixelId && !window.fbq){const f=window.fbq=function(){f.callMethod?f.callMethod.apply(f,arguments):f.queue.push(arguments)};f.queue=[];f("init",SETTINGS.pixelId);f("track","PageView");const x=document.createElement("script");x.async=true;x.src="https://connect.facebook.net/en_US/fbevents.js";document.head.appendChild(x);}
-    if("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(()=>{});
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").then((reg) => reg.update()).catch(() => {});
   }
 
   let selectedCategory = "";
@@ -1264,11 +1262,12 @@
   const ORDER_STATUS_LABELS = ["جديد", "تم التأكيد", "في التحضير", "في الطريق", "تم التسليم"];
   function orderCode() { return "DP-" + String(Math.floor(1000 + Math.random() * 9000)); }
   async function trackOrder() {
-    const q=$("trackQuery").value.trim(); if(!q)return;
-    const cleanPhone=digits(q); let req=sb.from("orders").select("*").order("created_at",{ascending:false}).limit(1);
-    req = /^DP-/i.test(q) ? req.eq("code",q.toUpperCase()) : req.eq("phone",cleanPhone);
-    const {data,error}=await req; if(error||!data||!data.length){$("trackResult").innerHTML='<p class="errorbox">مفيش طلب بالبيانات دي</p>';return;}
-    const o=data[0], idx=Math.max(0,ORDER_STATUSES.indexOf(o.status));
+    const q = $("trackQuery").value.trim(); if (!q) return;
+    // التتبع يمر عبر دالة محددة بدل فتح قراءة جدول الطلبات للمفتاح العام
+    const lookup = /^DP-/i.test(q) ? q.toUpperCase() : digits(q);
+    const { data, error } = await sb.rpc("track_order", { p_code: lookup });
+    if (error || !data || !data.length) { $("trackResult").innerHTML = '<p class="errorbox">مفيش طلب بالبيانات دي</p>'; return; }
+    const o = data[0], idx = Math.max(0, ORDER_STATUSES.indexOf(o.status));
     $("trackResult").innerHTML=`<h3 style="margin-top:18px">طلب ${esc(o.code)}</h3><div class="progress">${ORDER_STATUSES.map((_,i)=>`<span class="${i<=idx?"done":""}"></span>`).join("")}</div><div class="status-labels">${ORDER_STATUS_LABELS.map(esc).map(x=>`<span>${x}</span>`).join("")}</div><p style="margin-top:18px">الحالة: <b>${ORDER_STATUS_LABELS[idx]}</b></p>`;
   }
   function repeatLastOrder() {

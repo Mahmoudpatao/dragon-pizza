@@ -73,8 +73,37 @@ create index if not exists orders_user_id_idx on public.orders(user_id);
 alter table public.orders enable row level security;
 drop policy if exists "anyone creates orders" on public.orders;
 create policy "anyone creates orders" on public.orders for insert to anon, authenticated with check (user_id is null or user_id = auth.uid());
+-- لا نسمح للمفتاح العام بقراءة جدول الطلبات مباشرة.
 drop policy if exists "tracking reads orders" on public.orders;
-create policy "tracking reads orders" on public.orders for select to anon, authenticated using (true);
+drop policy if exists "admins read orders" on public.orders;
+create policy "admins read orders" on public.orders for select
+to authenticated using (public.is_admin());
+
+-- العميل المسجل يرى طلباته فقط؛ لا تفتح هذه السياسة أي بيانات لزائر مجهول.
+drop policy if exists "customers read own orders" on public.orders;
+create policy "customers read own orders" on public.orders for select
+to authenticated using (user_id = auth.uid());
+
+revoke select on public.orders from anon;
+grant select on public.orders to authenticated;
+
+-- التتبع العام يعيد طلبًا واحدًا فقط عند تطابق الكود أو الهاتف بالكامل.
+create or replace function public.track_order(p_code text)
+returns setof public.orders
+language sql stable security definer set search_path = public as $$
+  select *
+  from public.orders
+  where upper(code) = upper(trim(p_code))
+     or (
+       length(regexp_replace(coalesce(p_code, ''), '[^0-9]', '', 'g')) >= 8
+       and regexp_replace(coalesce(phone, ''), '[^0-9]', '', 'g') = regexp_replace(coalesce(p_code, ''), '[^0-9]', '', 'g')
+     )
+  order by created_at desc
+  limit 1
+$$;
+revoke all on function public.track_order(text) from public;
+grant execute on function public.track_order(text) to anon, authenticated;
+
 drop policy if exists "admins update orders" on public.orders;
 create policy "admins update orders" on public.orders for update to authenticated using (public.is_admin()) with check (public.is_admin());
 

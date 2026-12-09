@@ -1,0 +1,20 @@
+{
+  "name": "Dragon Pizza",
+  "short_name": "Dragon Pizza",
+  "description": "اطلب من Dragon Pizza بسهولة",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f3ef",
+  "theme_color": "#151515",
+  "icons": [
+    {
+      "src": "assets/dragon-pizza-logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
