@@ -6,7 +6,7 @@
 <meta name="description" content="Dragon Pizza — اطلب بيتزا لذيذة أونلاين واستلمها في مكانك.">
 <meta name="theme-color" content="#151515">
 <title>Dragon Pizza</title>
-<link id="favicon" rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22><text y=%22.9em%22 font-size=%2290%22>🐉</text></svg>">
+<link id="favicon" rel="icon" type="image/png" href="assets/dragon-pizza-logo.png">
 <meta property="og:type" content="restaurant">
 <meta property="og:title" content="Dragon Pizza" id="ogTitle">
 <meta property="og:description" content="اطلب بيتزا لذيذة أونلاين واستلمها في مكانك." id="ogDescription">
@@ -256,6 +256,21 @@
   @media (min-width:700px) { .category-grid { grid-template-columns:repeat(4,minmax(0,1fr)); } .category-card { min-height:155px; } }
 
 
+
+  /* هيدر الهوية الجديد */
+  .main-header { min-height:76px; padding:9px 14px; background:linear-gradient(135deg,#121212,#291010); border-bottom:3px solid var(--gold); }
+  .header-brand { color:#fff; text-decoration:none; gap:9px; }
+  .brand-logo { width:56px; height:56px; border-radius:50%; object-fit:cover; background:#fff; border:2px solid var(--gold); box-shadow:0 3px 14px #0006; }
+  .header-brand > span { display:flex; flex-direction:column; line-height:1.2; }
+  .header-brand b { color:#fff; font-size:17px; }
+  .header-brand small { color:var(--gold); font-size:9px; margin-top:4px; white-space:nowrap; }
+  .top-actions { display:flex; align-items:center; gap:6px; }
+  .header-action { border:1px solid #ffffff24; background:#ffffff12; color:#fff; min-width:48px; height:48px; border-radius:14px; cursor:pointer; display:grid; place-items:center; padding:4px 7px; }
+  .header-action span { font-size:17px; line-height:1; }
+  .header-action b { font-size:9px; }
+  .back-categories { border:0; background:var(--dark); color:#fff; padding:11px 16px; border-radius:12px; font-weight:800; margin-bottom:12px; cursor:pointer; }
+  @media (max-width:390px) { .main-header{padding-inline:9px}.brand-logo{width:48px;height:48px}.header-brand b{font-size:14px}.header-action{min-width:42px;width:42px}.status{display:none} }
+
   /* تخطيط الأقسام الكبير المستوحى من قوائم المطاعم الحديثة */
   .hero { min-height:360px; align-items:flex-end; padding:170px 16px 0; margin-bottom:100px; background-position:center; background-size:cover; }
   .hero-inner { width:min(650px,100%); background:#fff; color:var(--dark); padding:24px 20px; border-radius:24px; transform:translateY(78px); box-shadow:0 12px 35px rgba(0,0,0,.16); border-top:5px solid var(--gold); }
@@ -304,9 +319,9 @@
 
 <!-- ======================= الموقع (للعملاء) ======================= -->
 <div id="siteView">
-  <header class="topbar">
-    <div class="brand"><div class="logo" aria-hidden="true">🐉</div><span id="brandName">Dragon Pizza</span></div>
-    <div style="display:flex;align-items:center;gap:8px"><button type="button" class="a-btn ghost" data-action="open-account">حسابي</button><button type="button" class="a-btn ghost" data-action="open-track">تتبع طلبي</button><span id="statusBadge" class="status open" role="status">مفتوح</span></div>
+  <header class="topbar main-header">
+    <a class="brand header-brand" href="#" aria-label="الصفحة الرئيسية"><img class="brand-logo" src="assets/dragon-pizza-logo.png" alt="شعار Dragon Pizza"><span><b id="brandName">Dragon Pizza</b><small>بيتزا بطعم التنين</small></span></a>
+    <div class="top-actions"><button type="button" class="header-action" data-action="open-account"><span>👤</span><b>حسابي</b></button><button type="button" class="header-action" data-action="open-track"><span>📦</span><b>تتبع</b></button><span id="statusBadge" class="status open" role="status">مفتوح</span></div>
   </header>
 
   <section class="hero">
@@ -328,13 +343,14 @@
     <div class="category-hub-head"><h2>اختار القسم</h2><button type="button" class="show-all" id="showAllCategories" data-action="show-all-categories" hidden>عرض الكل</button></div>
     <div class="category-grid" id="categoryGrid"></div>
   </section>
+  <button type="button" class="back-categories" id="backCategories" data-action="show-all-categories" hidden>→ الرجوع للأقسام</button>
   <nav class="catnav" id="catnav" aria-label="أقسام المنيو"></nav>
 
     <div id="menu" aria-live="polite"><p class="loading">جاري تحميل المنيو…</p></div>
   </main>
 
   <footer>
-    <div class="brand"><div class="logo" aria-hidden="true">🐉</div><span id="footName">Dragon Pizza</span></div>
+    <div class="brand"><img class="brand-logo" src="assets/dragon-pizza-logo.png" alt=""><span id="footName">Dragon Pizza</span></div>
     <p id="footAddress"></p>
     <p>📞 <a id="footPhone" href="#"></a></p>
     <p id="footMap" hidden><a class="map-link" id="mapLink" target="_blank" rel="noopener">📍 افتح الخريطة</a></p>
@@ -691,13 +707,21 @@
       const title = section.querySelector(".cat-title").textContent.trim();
       section.hidden = !title.includes(cat.category);
     });
-    renderCategoryHub();
+    $("categoryHub").hidden = true;
+    $("menu").hidden = false;
+    $("catnav").hidden = false;
+    $("backCategories").hidden = false;
     $("menuTop").scrollIntoView({behavior:"smooth"});
   }
   function showAllCategories() {
     selectedCategory = "";
-    document.querySelectorAll("#menu .cat").forEach((section) => section.hidden = false);
+    $("categoryHub").hidden = false;
+    $("menu").hidden = true;
+    $("catnav").hidden = true;
+    $("backCategories").hidden = true;
+    $("menuSearch").value = "";
     renderCategoryHub();
+    $("categoryHub").scrollIntoView({behavior:"smooth"});
   }
 
   function renderSite() {
@@ -792,6 +816,11 @@
       </section>`; }).join("")
       : `<p class="loading">المنيو بيتجهز حالًا… ارجع بعد شوية 👨‍🍳</p>`;
 
+    if (!selectedCategory && !$("menuSearch").value.trim()) {
+      $("menu").hidden = true;
+      $("catnav").hidden = true;
+      $("backCategories").hidden = true;
+    }
     setupScrollSpy();
     setupGrowthTools();
     onTypeChange();
@@ -1227,6 +1256,10 @@
   $("area").addEventListener("change", updateSummary);
   $("menuSearch").addEventListener("input", (e) => {
     const q = e.target.value.trim().toLowerCase();
+    $("categoryHub").hidden = !!q;
+    $("menu").hidden = !q && !selectedCategory;
+    $("catnav").hidden = !selectedCategory;
+    $("backCategories").hidden = !selectedCategory;
     let visible = 0;
     document.querySelectorAll("#menu .card").forEach((card) => {
       const show = !q || card.textContent.toLowerCase().includes(q);
