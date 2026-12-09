@@ -6,6 +6,13 @@
 <meta name="description" content="Dragon Pizza — اطلب بيتزا لذيذة أونلاين واستلمها في مكانك.">
 <meta name="theme-color" content="#151515">
 <title>Dragon Pizza</title>
+<link id="favicon" rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22><text y=%22.9em%22 font-size=%2290%22>🐉</text></svg>">
+<meta property="og:type" content="restaurant">
+<meta property="og:title" content="Dragon Pizza" id="ogTitle">
+<meta property="og:description" content="اطلب بيتزا لذيذة أونلاين واستلمها في مكانك." id="ogDescription">
+<meta property="og:image" content="" id="ogImage">
+<meta property="og:url" content="" id="ogUrl">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -200,6 +207,24 @@
   .del-btn:hover { background: #f9d7d3; }
   .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
 
+
+  /* تحسينات الهوية والبحث والأقسام الذكية */
+  .hero.has-image { background-position:center; background-size:cover; }
+  .hero.has-image::before { content:""; position:absolute; inset:0; background:rgba(0,0,0,.5); }
+  .hero-inner { position:relative; z-index:1; }
+  .trustbar { display:flex; justify-content:center; gap:8px; flex-wrap:wrap; margin-top:14px; }
+  .trustbar span { background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.3); padding:6px 10px; border-radius:999px; font-size:12px; font-weight:700; }
+  .search-wrap { position:relative; margin:0 0 20px; }
+  .search { width:100%; background:#fff; border:1px solid var(--line); border-radius:16px; padding:14px 44px 14px 16px; box-shadow:var(--shadow); }
+  .search-wrap::before { content:"🔎"; position:absolute; right:15px; top:11px; font-size:20px; z-index:1; }
+  .no-results { text-align:center; padding:42px 15px; color:var(--muted); font-weight:700; }
+  .cat-title.has-image { min-height:100px; padding:20px; border-radius:16px; color:#fff; display:flex; align-items:end; background-position:center; background-size:cover; position:relative; overflow:hidden; }
+  .cat-title.has-image::before { content:""; position:absolute; inset:0; background:linear-gradient(transparent,rgba(0,0,0,.78)); }
+  .cat-title.has-image span { position:relative; z-index:1; }
+  .socials { display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin:14px 0; }
+  .socials a,.map-link { color:#fff; border:1px solid #555; padding:7px 12px; border-radius:999px; }
+  .copyright { opacity:.65; font-size:12px; margin-top:12px; }
+
   noscript p { text-align: center; padding: 40px 20px; font-weight: 700; }
 </style>
 </head>
@@ -218,6 +243,7 @@
       <h1 id="heroName">Dragon Pizza</h1>
       <p id="heroTagline"></p>
       <p class="meta" id="heroHours"></p>
+      <div class="trustbar" id="trustbar" hidden></div>
       <a class="cta" href="#menuTop">اطلب دلوقتي</a>
     </div>
   </section>
@@ -226,6 +252,7 @@
   <nav class="catnav" id="catnav" aria-label="أقسام المنيو"></nav>
 
   <main class="wrap" id="menuTop">
+    <div class="search-wrap"><input id="menuSearch" class="search" type="search" placeholder="ابحث في المنيو…" aria-label="البحث في المنيو"></div>
     <div id="menu" aria-live="polite"><p class="loading">جاري تحميل المنيو…</p></div>
   </main>
 
@@ -233,7 +260,10 @@
     <div class="brand"><div class="logo" aria-hidden="true">🐉</div><span id="footName">Dragon Pizza</span></div>
     <p id="footAddress"></p>
     <p>📞 <a id="footPhone" href="#"></a></p>
+    <p id="footMap" hidden><a class="map-link" id="mapLink" target="_blank" rel="noopener">📍 افتح الخريطة</a></p>
+    <div class="socials" id="socials"></div>
     <p style="margin-top:10px;opacity:.7;font-size:12px">الدفع كاش عند الاستلام أو التوصيل</p>
+    <p class="copyright">🐉 <span id="copyrightName">Dragon Pizza</span> — جميع الحقوق محفوظة © <span id="copyrightYear"></span></p>
   </footer>
 
   <button class="fab" id="fab" type="button" aria-label="عرض سلة الطلب">
@@ -482,15 +512,32 @@
         name: r.name,
         desc: r.description || "",
         price: Number(r.price) || 0,
+        promoPrice: r.promo_price == null ? null : Number(r.promo_price),
+        isBestseller: !!r.is_bestseller,
+        isNew: !!r.is_new || (r.created_at && Date.now() - new Date(r.created_at).getTime() <= 14 * 86400000),
         image: safeUrl(r.image || "")
       });
     });
     return [...map.values()];
   }
 
+  function settingJSON(key, fallback) {
+    try { return JSON.parse(SETTINGS[key] || "") || fallback; } catch (_) { return fallback; }
+  }
+
+  function displayMenu() {
+    const smart = [
+      { category: "الأكثر مبيعًا", emoji: "⭐", items: ALL.filter((x) => x.isBestseller) },
+      { category: "جديد", emoji: "✨", items: ALL.filter((x) => x.isNew) },
+      { category: "عروض", emoji: "🔥", items: ALL.filter((x) => x.promoPrice != null && x.promoPrice < x.price) }
+    ].filter((x) => x.items.length);
+    return [...smart, ...MENU];
+  }
+
   const isOpen = () => SETTINGS.isOpen !== "no";
   const showPickup = () => SETTINGS.showPickup === "yes";
   const getItem = (id) => ALL.find((i) => i.id === id);
+  const itemPrice = (item) => item && item.promoPrice != null && item.promoPrice < item.price ? item.promoPrice : item.price;
 
   function renderSite() {
     const open = isOpen();
@@ -503,6 +550,23 @@
     $("heroTagline").textContent = SETTINGS.tagline || "";
     $("heroHours").textContent = SETTINGS.openingHours ? "🕒 " + SETTINGS.openingHours : "";
     $("footAddress").textContent = SETTINGS.address || "";
+
+    const heroImage = safeUrl(SETTINGS.heroImage || "");
+    document.querySelector(".hero").classList.toggle("has-image", !!heroImage);
+    document.querySelector(".hero").style.backgroundImage = heroImage ? `url("${heroImage}")` : "";
+    const trust = [SETTINGS.deliveryEta && `🚚 التوصيل ${SETTINGS.deliveryEta} دقيقة`, SETTINGS.rating && `⭐ ${SETTINGS.rating}`, SETTINGS.ordersCount && `أكثر من ${SETTINGS.ordersCount} طلب`].filter(Boolean);
+    $("trustbar").hidden = !trust.length;
+    $("trustbar").innerHTML = trust.map((x) => `<span>${esc(x)}</span>`).join("");
+    $("footMap").hidden = !safeUrl(SETTINGS.mapUrl || "");
+    $("mapLink").href = safeUrl(SETTINGS.mapUrl || "") || "#";
+    $("socials").innerHTML = [["instagram","Instagram"],["facebook","Facebook"],["tiktok","TikTok"]].filter(([k]) => safeUrl(SETTINGS[k] || "")).map(([k,label]) => `<a href="${esc(safeUrl(SETTINGS[k]))}" target="_blank" rel="noopener">${label}</a>`).join("");
+    $("copyrightName").textContent = name;
+    $("copyrightYear").textContent = new Date().getFullYear();
+    const description = SETTINGS.tagline || "اطلب أكل لذيذ أونلاين";
+    document.querySelector('meta[name="description"]').content = description;
+    $("ogTitle").content = name; $("ogDescription").content = description;
+    $("ogImage").content = safeUrl(SETTINGS.ogImage || SETTINGS.heroImage || "");
+    $("ogUrl").content = location.href.split("#")[0];
 
     const phone = digits(SETTINGS.phoneDisplay);
     $("footPhone").textContent = SETTINGS.phoneDisplay || "";
@@ -523,14 +587,18 @@
     $("area").innerHTML = AREAS.map((a, i) =>
       `<option value="${i}">${esc(a.name)} — ${fmtNum(a.fee)} ${esc(CUR)}</option>`).join("");
 
-    $("catnav").innerHTML = MENU.map((c, i) =>
+    const shownMenu = displayMenu();
+    $("catnav").innerHTML = shownMenu.map((c, i) =>
       `<a href="#cat-${i}">${esc(c.emoji)} ${esc(c.category)}</a>`).join("");
 
     $("catList").innerHTML = MENU.map((c) => `<option value="${esc(c.category)}">`).join("");
 
-    $("menu").innerHTML = MENU.length ? MENU.map((cat, ci) => `
+    const catImages = settingJSON("categoryImages", {});
+    $("menu").innerHTML = shownMenu.length ? shownMenu.map((cat, ci) => {
+      const catImage = safeUrl(catImages[cat.category] || "");
+      return `
       <section class="cat" id="cat-${ci}">
-        <h2 class="cat-title">${esc(cat.emoji)} ${esc(cat.category)}</h2>
+        <h2 class="cat-title${catImage ? " has-image" : ""}"${catImage ? ` style="background-image:url('${esc(catImage)}')"` : ""}><span>${esc(cat.emoji)} ${esc(cat.category)}</span></h2>
         <div class="grid">
           ${cat.items.map((p) => `
             <article class="card">
@@ -543,13 +611,13 @@
                 <h3>${esc(p.name)}</h3>
                 <p>${esc(p.desc)}</p>
                 <div class="card-foot">
-                  <span class="price">${money(p.price)}</span>
+                  <span class="price">${p.promoPrice != null && p.promoPrice < p.price ? `<del style="color:#888;font-size:12px">${money(p.price)}</del> ${money(p.promoPrice)}` : money(p.price)}</span>
                   <span class="ctrl" data-ctrl="${p.id}">${ctrlHTML(p.id)}</span>
                 </div>
               </div>
             </article>`).join("")}
         </div>
-      </section>`).join("")
+      </section>`; }).join("")
       : `<p class="loading">المنيو بيتجهز حالًا… ارجع بعد شوية 👨‍🍳</p>`;
 
     setupScrollSpy();
@@ -570,8 +638,7 @@
   }
 
   function updateCardControl(id) {
-    const el = document.querySelector(`[data-ctrl="${id}"]`);
-    if (el) el.innerHTML = ctrlHTML(id);
+    document.querySelectorAll(`[data-ctrl="${id}"]`).forEach((el) => { el.innerHTML = ctrlHTML(id); });
   }
 
   // تمييز القسم الحالي أثناء التمرير
@@ -609,7 +676,7 @@
       .filter((x) => x.item && x.qty > 0);
 
   const cartCount = () => cartEntries().reduce((s, x) => s + x.qty, 0);
-  const cartSubtotal = () => cartEntries().reduce((s, x) => s + x.item.price * x.qty, 0);
+  const cartSubtotal = () => cartEntries().reduce((s, x) => s + itemPrice(x.item) * x.qty, 0);
 
   const isDelivery = () => $("orderType").value !== "pickup";
   function currentArea() {
@@ -635,10 +702,10 @@
           <div class="line">
             <div class="line-info">
               <b>${esc(item.name)}</b>
-              <small>${money(item.price)} × ${qty}</small>
+              <small>${money(itemPrice(item))} × ${qty}</small>
             </div>
             <div style="display:flex;align-items:center;gap:10px">
-              <span class="line-total">${money(item.price * qty)}</span>
+              <span class="line-total">${money(itemPrice(item) * qty)}</span>
               <span class="stepper sm">
                 <button type="button" data-action="minus" data-id="${item.id}" aria-label="إنقاص ${esc(item.name)}">−</button>
                 <span>${qty}</span>
@@ -802,7 +869,7 @@
       `*طلب جديد من ${name}* 🐉`,
       "────────────────",
       ...cartEntries().map(({ item, qty }) =>
-        `${qty}× ${item.name} — ${money(item.price * qty)}`),
+        `${qty}× ${item.name} — ${money(itemPrice(item) * qty)}`),
       "────────────────",
       `المجموع: ${money(sub)}`
     ];
@@ -897,6 +964,18 @@
   $("overlay").addEventListener("click", closeCart);
   $("orderType").addEventListener("change", onTypeChange);
   $("area").addEventListener("change", updateSummary);
+  $("menuSearch").addEventListener("input", (e) => {
+    const q = e.target.value.trim().toLowerCase();
+    let visible = 0;
+    document.querySelectorAll("#menu .card").forEach((card) => {
+      const show = !q || card.textContent.toLowerCase().includes(q);
+      card.hidden = !show; if (show) visible++;
+    });
+    document.querySelectorAll("#menu .cat").forEach((cat) => cat.hidden = ![...cat.querySelectorAll(".card")].some((c) => !c.hidden));
+    let empty = $("searchEmpty");
+    if (!empty) { empty = document.createElement("p"); empty.id = "searchEmpty"; empty.className = "no-results"; empty.textContent = "مفيش نتائج للبحث"; $("menu").appendChild(empty); }
+    empty.hidden = visible > 0 || !q;
+  });
 
   // تحديث حالة الإرسال أثناء الكتابة (بدون عرض أخطاء مزعجة)
   ["name", "phone", "address"].forEach((f) => {
@@ -1010,7 +1089,17 @@
     { key: "address", label: "العنوان", placeholder: "الشارع، الحي، المدينة" },
     { key: "openingHours", label: "مواعيد العمل", placeholder: "يوميًا 12 ظهرًا – 2 فجرًا" },
     { key: "currency", label: "العملة", placeholder: "جنيه" },
-    { key: "closedMessage", label: "رسالة الإغلاق", placeholder: "المطعم مقفول دلوقتي" }
+    { key: "closedMessage", label: "رسالة الإغلاق", placeholder: "المطعم مقفول دلوقتي" },
+    { key: "heroImage", label: "رابط صورة الهيرو", placeholder: "https://…" },
+    { key: "ogImage", label: "صورة المشاركة", placeholder: "https://…" },
+    { key: "mapUrl", label: "رابط الخريطة", placeholder: "https://maps.google.com/…" },
+    { key: "deliveryEta", label: "وقت التوصيل", placeholder: "30–45" },
+    { key: "rating", label: "التقييم", placeholder: "4.8" },
+    { key: "ordersCount", label: "عدد الطلبات", placeholder: "1000" },
+    { key: "categoryImages", label: "صور الأقسام (JSON)", placeholder: "{\"بيتزا\":\"https://…\"}" },
+    { key: "instagram", label: "رابط Instagram", placeholder: "https://…" },
+    { key: "facebook", label: "رابط Facebook", placeholder: "https://…" },
+    { key: "tiktok", label: "رابط TikTok", placeholder: "https://…" }
   ];
 
   function renderSettingsTab() {
