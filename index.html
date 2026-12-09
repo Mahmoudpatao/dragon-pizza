@@ -883,6 +883,10 @@
     else if (form.id === "loginBox") { e.preventDefault(); login(); }
   });
 
+  document.addEventListener("change", (e) => {
+    if (e.target.matches('[data-image-upload]')) onMenuImageSelected(e.target);
+  });
+
   // تعطيل إرسال النموذج بالـ Enter في الحقول غير المكتملة
   document.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && e.target.matches("#drawer input")) e.preventDefault();
@@ -1161,6 +1165,8 @@
           <input class="a-input" id="newItemEmoji" placeholder="إيموجي (اختياري)" style="max-width:110px">
         </div>
         <input class="a-input" id="newItemDesc" placeholder="الوصف (اختياري)">
+        <label class="a-label" for="newItemFile">📱 ارفع صورة من الموبايل (أو اترك الرابط تحت)</label>
+        <input class="a-input" id="newItemFile" type="file" accept="image/*" data-image-upload="new">
         <input class="a-input" id="newItemImage" type="url" inputmode="url" placeholder="رابط الصورة https://… (اختياري)">
         <div class="a-btns"><button type="button" class="a-btn" data-action="add-item">إضافة الصنف</button></div>
       </div>
@@ -1206,6 +1212,8 @@
             <input class="a-input" data-f="emoji" value="${esc(r.emoji || "")}" placeholder="إيموجي" style="max-width:90px">
           </div>
           <input class="a-input" data-f="description" value="${esc(r.description || "")}" placeholder="الوصف">
+          <label class="a-label">📱 صورة من الموبايل</label>
+          <input class="a-input" type="file" accept="image/*" data-image-upload="item" data-id="${r.id}">
           <input class="a-input" data-f="image" type="url" value="${esc(r.image || "")}" placeholder="رابط الصورة">
           <label class="a-check"><input type="checkbox" data-f="available" ${r.available ? "checked" : ""}> متاح للطلب</label>
           <div class="a-btns">
@@ -1215,7 +1223,95 @@
         </div>`).join("")}`).join("");
   }
 
+  // ضغط صور الموبايل قبل الرفع، مع إبقاء الصور الصغيرة وHEIC كما هي عند تعذر عرضها في canvas
+  async function prepareMenuImage(file) {
+    if (!file || !String(file.type || "").startsWith("image/") || file.size < 150 * 1024) return file;
+    let source = null;
+    let objectUrl = "";
+    try {
+      if ("createImageBitmap" in window) source = await createImageBitmap(file);
+      else {
+        objectUrl = URL.createObjectURL(file);
+        source = await new Promise((resolve, reject) => {
+          const img = new Image();
+          img.onload = () => resolve(img);
+          img.onerror = reject;
+          img.src = objectUrl;
+        });
+      }
+      const scale = Math.min(1, 1000 / source.width);
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(source.width * scale));
+      canvas.height = Math.max(1, Math.round(source.height * scale));
+      canvas.getContext("2d").drawImage(source, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise((resolve, reject) =>
+        canvas.toBlob((b) => b ? resolve(b) : reject(new Error("تعذر ضغط الصورة")), "image/jpeg", .82));
+      return new File([blob], "image.jpg", { type: "image/jpeg" });
+    } catch (_) {
+      // بعض المتصفحات لا تعرض HEIC في canvas؛ نرفع الملف الأصلي بدل رفضه
+      return file;
+    } finally {
+      if (source && source.close) source.close();
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    }
+  }
+
+  function uploadErrorMessage(err) {
+    const msg = String((err && err.message) || err || "").toLowerCase();
+    if (msg.includes("bucket")) return "الـ bucket مش موجود — اعمل bucket اسمه menu (Public) من قسم Storage";
+    if (msg.includes("policy") || msg.includes("permission") || msg.includes("not authorized") || msg.includes("unauthorized") || msg.includes("row-level security")) {
+      return "الصلاحيات بترفض الرفع — شغّل SQL الـ policies";
+    }
+    return "فشل رفع الصورة — جرّب تاني";
+  }
+
+  async function uploadMenuImage(file) {
+    const isHeic = /\.hei[cf]$/i.test((file && file.name) || "");
+    if (!file || (!String(file.type || "").startsWith("image/") && !isHeic)) throw new Error("الملف المختار مش صورة");
+    const ready = await prepareMenuImage(file);
+    const originalExt = ((file.name || "").split(".").pop() || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    const ext = ready.type === "image/jpeg" && ready !== file
+      ? "jpg"
+      : (originalExt || String(ready.type || "").split("/").pop().replace(/[^a-z0-9]/g, "") || "jpg");
+    const path = `img-${Date.now()}-${Math.random().toString(36).slice(2, 10)}.${ext}`;
+    const { error } = await sb.storage.from("menu").upload(path, ready, {
+      contentType: ready.type || file.type || undefined,
+      upsert: false
+    });
+    if (error) throw error;
+    const { data } = sb.storage.from("menu").getPublicUrl(path);
+    if (!data || !data.publicUrl) throw new Error("تعذر إنشاء رابط الصورة");
+    return data.publicUrl;
+  }
+
+  async function onMenuImageSelected(input) {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    input.disabled = true;
+    input.dataset.uploading = "yes";
+    try {
+      const url = await uploadMenuImage(file);
+      if (input.dataset.imageUpload === "new") {
+        input.dataset.uploadedUrl = url;
+        adminMsg("تم رفع الصورة — كمّل البيانات واضغط إضافة ✅", true);
+      } else {
+        const { error } = await sb.from("menu_items").update({ image: url }).eq("id", input.dataset.id);
+        if (error) throw error;
+        adminMsg("الصورة اترفعت واتحفظت ✅", true);
+        renderMenuTab();
+      }
+    } catch (err) {
+      console.error(err);
+      adminMsg(uploadErrorMessage(err));
+      input.value = "";
+    } finally {
+      input.disabled = false;
+      delete input.dataset.uploading;
+    }
+  }
+
   async function addMenuItem() {
+    if ($("newItemFile").dataset.uploading === "yes") { adminMsg("استنى لحد ما رفع الصورة يكتمل."); return; }
     const name = $("newItemName").value.trim();
     const price = Number($("newItemPrice").value);
     const category = $("newItemCat").value.trim() || "أخرى";
@@ -1225,12 +1321,12 @@
       const { error } = await sb.from("menu_items").insert({
         name, price, category,
         description: $("newItemDesc").value.trim(),
-        image: $("newItemImage").value.trim(),
+        image: $("newItemFile").dataset.uploadedUrl || $("newItemImage").value.trim(),
         emoji: $("newItemEmoji").value.trim() || "🍕",
         available: true
       });
       if (error) throw error;
-      adminMsg("تمت إضافة الصنف ✅", true);
+      adminMsg($("newItemFile").dataset.uploadedUrl ? "تمت إضافة الصنف مع الصورة ✅" : "تمت إضافة الصنف ✅", true);
       renderMenuTab();
     } catch (err) { console.error(err); adminMsg("تعذر إضافة الصنف."); }
   }
