@@ -255,6 +255,30 @@
   .show-all { border:1px solid var(--red); background:#fff; color:var(--red); padding:7px 13px; border-radius:999px; font-weight:800; cursor:pointer; }
   @media (min-width:700px) { .category-grid { grid-template-columns:repeat(4,minmax(0,1fr)); } .category-card { min-height:155px; } }
 
+
+  /* تخطيط الأقسام الكبير المستوحى من قوائم المطاعم الحديثة */
+  .hero { min-height:360px; align-items:flex-end; padding:170px 16px 0; margin-bottom:100px; background-position:center; background-size:cover; }
+  .hero-inner { width:min(650px,100%); background:#fff; color:var(--dark); padding:24px 20px; border-radius:24px; transform:translateY(78px); box-shadow:0 12px 35px rgba(0,0,0,.16); border-top:5px solid var(--gold); }
+  .hero h1 { font-size:clamp(28px,8vw,44px); text-shadow:none; }
+  .hero p { color:var(--muted); }
+  .hero .trustbar span { color:var(--dark); background:#fff5e5; border-color:#f3d7a3; }
+  .hero .cta { background:var(--red); color:#fff; box-shadow:none; }
+  .category-hub { padding:24px 0 8px; }
+  .category-hub-head { align-items:flex-end; margin-bottom:18px; }
+  .category-hub-head h2 { font-size:clamp(25px,7vw,36px); line-height:1.35; }
+  .category-hub-head h2::before { content:"الأقسام"; display:block; color:var(--red); font-size:14px; margin-bottom:2px; }
+  .category-grid { display:grid; grid-template-columns:1fr; gap:16px; }
+  .category-card { min-height:172px; width:100%; padding:14px 18px; color:var(--dark); text-align:right; display:grid; grid-template-columns:1fr 148px; align-items:center; background:#fff !important; box-shadow:0 5px 18px rgba(0,0,0,.07); border:1px solid #e8e0d5; }
+  .category-card::before { display:none; }
+  .category-card .cat-copy { grid-column:1; grid-row:1; position:relative; z-index:2; }
+  .category-card .cat-name { font-size:25px; }
+  .category-card .cat-count { font-size:13px; color:var(--muted); margin-top:7px; }
+  .category-card .cat-thumb { grid-column:2; grid-row:1; width:140px; height:140px; border-radius:22px; object-fit:cover; background:linear-gradient(135deg,#fff0d9,#ffd49a); }
+  .category-card .cat-fallback { grid-column:2; grid-row:1; width:140px; height:140px; border-radius:22px; display:grid; place-items:center; font-size:58px; background:linear-gradient(135deg,#fff0d9,#ffd49a); }
+  .category-card .cat-arrow { position:absolute; left:48%; top:50%; transform:translate(-50%,-50%); width:42px; height:42px; display:grid; place-items:center; border-radius:50%; background:#fff1e7; color:var(--red); font-size:26px; }
+  @media (max-width:420px) { .category-card { grid-template-columns:1fr 118px; min-height:145px; } .category-card .cat-thumb,.category-card .cat-fallback { width:112px;height:112px;border-radius:18px; } .category-card .cat-name{font-size:21px}.category-card .cat-arrow{left:46%} }
+  @media (min-width:700px) { .category-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .category-card { min-height:175px; } }
+
   /* تحسينات الهوية والبحث والأقسام الذكية */
   .hero.has-image { background-position:center; background-size:cover; }
   .hero.has-image::before { content:""; position:absolute; inset:0; background:rgba(0,0,0,.5); }
@@ -297,15 +321,15 @@
 
   <div id="closedBanner" class="closed-banner" hidden></div>
   <section class="promo-banner" id="promoBanner" hidden><img id="promoBannerImage" alt="عرض المطعم" loading="eager"></section>
+  <main class="wrap" id="menuTop">
+    <div class="repeat-order" id="repeatOrder" hidden><span>🔁 اطلب نفس طلبك السابق</span><button type="button" class="a-btn" data-action="repeat-order">إعادة الطلب</button></div>
+    <div class="search-wrap"><input id="menuSearch" class="search" type="search" placeholder="ابحث عن صنف…" aria-label="البحث في المنيو"></div>
   <section class="category-hub" id="categoryHub" hidden>
     <div class="category-hub-head"><h2>اختار القسم</h2><button type="button" class="show-all" id="showAllCategories" data-action="show-all-categories" hidden>عرض الكل</button></div>
     <div class="category-grid" id="categoryGrid"></div>
   </section>
   <nav class="catnav" id="catnav" aria-label="أقسام المنيو"></nav>
 
-  <main class="wrap" id="menuTop">
-    <div class="repeat-order" id="repeatOrder" hidden><span>🔁 اطلب نفس طلبك السابق</span><button type="button" class="a-btn" data-action="repeat-order">إعادة الطلب</button></div>
-    <div class="search-wrap"><input id="menuSearch" class="search" type="search" placeholder="ابحث في المنيو…" aria-label="البحث في المنيو"></div>
     <div id="menu" aria-live="polite"><p class="loading">جاري تحميل المنيو…</p></div>
   </main>
 
@@ -656,7 +680,7 @@
     $("categoryHub").hidden = !MENU.length;
     $("categoryGrid").innerHTML = MENU.map((cat, i) => {
       const image = safeUrl(images[cat.category] || "");
-      return `<button type="button" class="category-card${selectedCategory === cat.category ? " active" : ""}" data-action="filter-category" data-index="${i}"${image ? ` style="background-image:url('${esc(image)}')"` : ""}><span class="cat-emoji">${esc(cat.emoji)}</span><span class="cat-name">${esc(cat.category)}</span><span class="cat-count">${cat.items.length} صنف</span></button>`;
+      return `<button type="button" class="category-card${selectedCategory === cat.category ? " active" : ""}" data-action="filter-category" data-index="${i}"><span class="cat-copy"><span class="cat-name">${esc(cat.category)}</span><span class="cat-count">${cat.items.length} صنف</span></span>${image ? `<img class="cat-thumb" src="${esc(image)}" alt="${esc(cat.category)}" loading="lazy">` : `<span class="cat-fallback">${esc(cat.emoji)}</span>`}<span class="cat-arrow">‹</span></button>`;
     }).join("");
     $("showAllCategories").hidden = !selectedCategory;
   }
