@@ -383,6 +383,62 @@
     .feature-rail { margin-inline:-16px; padding-inline:16px; grid-auto-columns:78vw; }
   }
 
+
+  /* Refinement نهائي للواجهة الرئيسية */
+  body { padding-bottom:120px; }
+  .main-header { min-height:72px; padding-block:7px; }
+  .brand-logo { width:52px; height:52px; }
+  .top-actions { gap:5px; }
+  .header-action { height:46px; border-radius:12px; }
+  .hero { min-height:440px; margin-bottom:58px; padding:150px 16px 18px; align-items:flex-end; background-color:#5f080c; background-position:center; background-size:cover; }
+  .hero::after { content:""; position:absolute; inset:0; background:linear-gradient(90deg,rgba(0,0,0,.72),rgba(0,0,0,.12) 70%),linear-gradient(0deg,rgba(0,0,0,.72),transparent 65%); pointer-events:none; }
+  .hero.has-image::before { background:none; }
+  .hero-inner { width:min(560px,100%); transform:translateY(46px); padding:18px 18px 17px; border-radius:19px; border:1px solid #ffffff38; border-top:3px solid var(--gold); background:rgba(255,255,255,.96); box-shadow:0 16px 38px #0004; }
+  .hero h1 { font-size:clamp(29px,8vw,43px); margin:0; }
+  .hero p { margin-top:5px; }
+  .hero .meta { margin-top:7px; }
+  .trustbar { justify-content:flex-start; margin-top:10px; gap:6px; }
+  .trustbar span { padding:5px 8px; }
+  .hero .cta { margin-top:13px; padding:11px 22px; }
+  .promo-banner { margin-top:8px; }
+  .promo-banner img { aspect-ratio:16/6; }
+  .wrap { padding-top:14px; }
+  .search-wrap { margin-bottom:18px; }
+  .category-hub { padding-top:10px; }
+  .category-hub-head { margin-bottom:12px; }
+  .category-hub-head h2 { font-size:26px; }
+  .category-grid { display:grid; grid-auto-flow:column; grid-auto-columns:158px; grid-template-columns:none; overflow-x:auto; gap:11px; margin-inline:-16px; padding:5px 16px 18px; scroll-snap-type:x mandatory; scrollbar-width:none; }
+  .category-grid::-webkit-scrollbar { display:none; }
+  .category-card { scroll-snap-align:start; min-height:190px; height:190px; padding:9px; display:flex; flex-direction:column-reverse; justify-content:flex-end; align-items:stretch; gap:8px; border-radius:18px; text-align:center; }
+  .category-card .cat-copy { display:block; }
+  .category-card .cat-name { font-size:16px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .category-card .cat-count { font-size:10px; margin-top:1px; }
+  .category-card .cat-thumb,.category-card .cat-fallback { width:100%; height:125px; flex:none; border-radius:13px; object-fit:cover; }
+  .category-card .cat-arrow { display:none; }
+  .home-highlights { margin-top:20px; gap:26px; }
+  .feature-rail { padding-top:11px; }
+  .fab { bottom:max(12px,env(safe-area-inset-bottom)); }
+  @media (min-width:700px) {
+    .category-grid { grid-auto-flow:initial; grid-template-columns:repeat(4,minmax(0,1fr)); overflow:visible; margin-inline:0; padding-inline:0; }
+    .category-card { height:215px; }
+    .category-card .cat-thumb,.category-card .cat-fallback { height:145px; }
+  }
+  @media (min-width:900px) {
+    .hero { min-height:560px; margin-bottom:22px; padding-block:60px; }
+    .hero-inner { transform:none; width:520px; padding:26px; background:rgba(14,14,14,.78); border:1px solid #ffffff32; border-right:4px solid var(--red); color:#fff; }
+    .hero h1 { font-size:52px; }
+    .hero .cta { margin-top:18px; }
+    .wrap { padding-top:28px; }
+  }
+  @media (max-width:390px) {
+    .main-header { min-height:65px; }
+    .brand-logo { width:44px; height:44px; }
+    .header-brand small { display:none; }
+    .header-action { width:39px; min-width:39px; height:41px; }
+    .hero { min-height:400px; padding-top:132px; }
+    .hero-inner { transform:translateY(42px); }
+  }
+
   noscript p { text-align: center; padding: 40px 20px; font-weight: 700; }
 </style>
 </head>
@@ -825,7 +881,9 @@
     $("heroHours").textContent = SETTINGS.openingHours ? "🕒 " + SETTINGS.openingHours : "";
     $("footAddress").textContent = SETTINGS.address || "";
 
-    const heroImage = safeUrl(SETTINGS.heroImage || "");
+    // صورة الهيرو من الإعدادات، أو أول صورة منتج حقيقية متاحة كخيار احتياطي
+    const heroProduct = ALL.find((item) => item.image);
+    const heroImage = safeUrl(SETTINGS.heroImage || (heroProduct && heroProduct.image) || "");
     document.querySelector(".hero").classList.toggle("has-image", !!heroImage);
     document.querySelector(".hero").style.backgroundImage = heroImage ? `url("${heroImage}")` : "";
     const trust = [SETTINGS.deliveryEta && `🚚 التوصيل ${SETTINGS.deliveryEta} دقيقة`, SETTINGS.rating && `⭐ ${SETTINGS.rating}`, SETTINGS.ordersCount && `أكثر من ${SETTINGS.ordersCount} طلب`].filter(Boolean);
