@@ -525,6 +525,11 @@
   @media (min-width:700px) { .hero-slide { object-position:center 52%; } .hero-admin-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
   @media (prefers-reduced-motion:reduce) { .hero-slide { transition:none; } .hero-dot { transition:none; } }
 
+
+  /* أزرار شريط الأقسام تعمل كتبديل مباشر */
+  .catnav button { text-decoration:none; color:var(--dark); font-weight:700; font-size:14px; padding:8px 16px; border-radius:999px; background:#fff; border:1px solid var(--line); flex-shrink:0; cursor:pointer; transition:background .15s,color .15s; }
+  .catnav button:hover,.catnav button.active { background:var(--red); color:#fff; border-color:var(--red); }
+
   noscript p { text-align: center; padding: 40px 20px; font-weight: 700; }
 </style>
 </head>
@@ -954,20 +959,27 @@
     }).join("");
     $("showAllCategories").hidden = !selectedCategory;
   }
-  function filterCategory(index) {
-    const cat = MENU[Number(index)]; if (!cat) return;
-    selectedCategory = cat.category;
+  let shownMenuCategories = [];
+  function showMenuCategory(cat, smooth) {
+    if (!cat) return;
+    const wanted = String(cat.category || "").trim();
+    selectedCategory = wanted;
+    let target = null;
     document.querySelectorAll("#menu .cat").forEach((section) => {
-      const title = section.querySelector(".cat-title").textContent.trim();
-      section.hidden = !title.includes(cat.category);
+      const matches = String(section.dataset.category || "").trim() === wanted;
+      section.hidden = !matches;
+      if (matches) target = section;
     });
     $("categoryHub").hidden = true;
     $("homeHighlights").hidden = true;
     $("menu").hidden = false;
     $("catnav").hidden = false;
     $("backCategories").hidden = false;
-    $("menuTop").scrollIntoView({behavior:"smooth"});
+    $("catnav").querySelectorAll("button[data-category]").forEach((button) => button.classList.toggle("active", String(button.dataset.category).trim() === wanted));
+    if (target) target.scrollIntoView({ behavior:smooth ? "smooth" : "auto", block:"start" });
   }
+  function filterCategory(index) { showMenuCategory(MENU[Number(index)], true); }
+  function filterMenuCategory(index) { showMenuCategory(shownMenuCategories[Number(index)], true); }
   function showAllCategories() {
     selectedCategory = "";
     $("categoryHub").hidden = false;
@@ -1088,8 +1100,9 @@
       `<option value="${i}">${esc(a.name)} — ${fmtNum(a.fee)} ${esc(CUR)}</option>`).join("");
 
     const shownMenu = displayMenu();
+    shownMenuCategories = shownMenu;
     $("catnav").innerHTML = shownMenu.map((c, i) =>
-      `<a href="#cat-${i}">${esc(c.category)}</a>`).join("");
+      `<button type="button" data-action="filter-menu-category" data-index="${i}" data-category="${esc(c.category)}">${esc(c.category)}</button>`).join("");
 
     $("catList").innerHTML = MENU.map((c) => `<option value="${esc(c.category)}">`).join("");
 
@@ -1097,7 +1110,7 @@
     $("menu").innerHTML = shownMenu.length ? shownMenu.map((cat, ci) => {
       const catImage = categoryImage(catImages, cat.category);
       return `
-      <section class="cat" id="cat-${ci}">
+      <section class="cat" id="cat-${ci}" data-category="${esc(cat.category)}">
         <h2 class="cat-title${catImage ? " has-image" : ""}"${catImage ? ` style="background-image:url('${esc(catImage)}')"` : ""}><span>${esc(cat.category)}</span></h2>
         <div class="grid">
           ${cat.items.map((p) => `
@@ -1158,9 +1171,9 @@
     spyObserver = new IntersectionObserver((entries) => {
       entries.forEach((en) => {
         if (!en.isIntersecting) return;
-        const href = "#" + en.target.id;
-        $("catnav").querySelectorAll("a").forEach((a) =>
-          a.classList.toggle("active", a.getAttribute("href") === href));
+        const current = String(en.target.dataset.category || "").trim();
+        $("catnav").querySelectorAll("button[data-category]").forEach((button) =>
+          button.classList.toggle("active", String(button.dataset.category || "").trim() === current));
       });
     }, { rootMargin: "-140px 0px -55% 0px", threshold: 0 });
     document.querySelectorAll(".cat").forEach((s) => spyObserver.observe(s));
@@ -1535,6 +1548,7 @@
       case "delete-hero-slide": deleteHeroSlide(el.dataset.index); break;
       case "hero-slide": showHeroSlide(Number(el.dataset.index), true); break;
       case "filter-category": filterCategory(el.dataset.index); break;
+      case "filter-menu-category": filterMenuCategory(el.dataset.index); break;
       case "show-all-categories": showAllCategories(); break;
       case "open-cart": openCart(); break;
       case "close-cart": closeCart(); break;
