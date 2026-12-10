@@ -495,6 +495,18 @@
   .main-header .status.closed::before { background:#fff; box-shadow:0 0 0 3px rgba(255,255,255,.13); }
   @media (max-width:390px) { .top-actions{gap:5px}.header-action,.header-cart{width:39px;min-width:39px;height:39px}.header-action svg{width:19px;height:19px}.main-header .status{display:none} }
 
+
+  /* كروت أقسام رأسية ثابتة النسبة */
+  .category-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); grid-auto-flow:initial; grid-auto-columns:auto; overflow:visible; margin-inline:0; padding:5px 0 18px; gap:12px; }
+  .category-card { width:100%; height:auto; min-height:0; padding:0; display:flex; flex-direction:column; justify-content:flex-start; gap:0; overflow:hidden; border-radius:18px; text-align:right; }
+  .category-card .cat-thumb,.category-card .cat-fallback { order:1; width:100%; height:auto; aspect-ratio:3/4; flex:none; border-radius:0; object-fit:cover; }
+  .category-card .cat-fallback { display:grid; place-items:center; font-size:clamp(44px,14vw,72px); background:linear-gradient(145deg,#58070b 0%,#a51b20 62%,#d79a3c 145%); }
+  .category-card .cat-copy { order:2; width:100%; display:block; padding:11px 12px 13px; background:#fff; text-align:right; }
+  .category-card .cat-name { display:block; font-size:16px; font-weight:800; }
+  .category-card .cat-count { display:block; font-size:11px; color:var(--muted); margin-top:2px; }
+  .category-preview { width:96px; height:128px; aspect-ratio:3/4; object-fit:cover; }
+  @media (min-width:700px) { .category-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; } .category-card .cat-name { font-size:19px; } }
+
   noscript p { text-align: center; padding: 40px 20px; font-weight: 700; }
 </style>
 </head>
@@ -841,12 +853,23 @@
       </div>`;
   }
 
+  // توحيد أسماء الأقسام: إزالة علامات الاتجاه، ضغط المسافات، وتجاهل المسافات عند المطابقة
+  function cleanCategoryName(value) {
+    return String(value || "أخرى").replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/gi, "").replace(/\s+/g, " ").trim() || "أخرى";
+  }
+  function categoryKey(value) { return cleanCategoryName(value).replace(/\s/g, "").toLocaleLowerCase("ar"); }
+  function categoryImage(images, name) {
+    const wanted = categoryKey(name);
+    const entry = Object.entries(images || {}).find(([key]) => categoryKey(key) === wanted);
+    return safeUrl(entry ? entry[1] : "");
+  }
+
   function groupMenu(rows) {
     const map = new Map();
     rows.forEach((r) => {
-      const cat = r.category || "أخرى";
-      if (!map.has(cat)) map.set(cat, { category: cat, emoji: r.emoji || "🍽️", items: [] });
-      map.get(cat).items.push({
+      const cat = cleanCategoryName(r.category), key = categoryKey(cat);
+      if (!map.has(key)) map.set(key, { category: cat, emoji: r.emoji || "🍽️", items: [] });
+      map.get(key).items.push({
         id: String(r.id),
         name: r.name,
         desc: r.description || "",
@@ -905,13 +928,13 @@
     const images = settingJSON("categoryImages", {});
     $("categoryHub").hidden = !MENU.length;
     $("categoryGrid").innerHTML = MENU.map((cat, i) => {
-      const image = safeUrl(images[cat.category] || "");
-      return `<button type="button" class="category-card${selectedCategory === cat.category ? " active" : ""}" data-action="filter-category" data-index="${i}"><span class="cat-copy"><span class="cat-name">${esc(cat.category)}</span><span class="cat-count">${cat.items.length} صنف</span></span>${image ? `<img class="cat-thumb" src="${esc(image)}" alt="${esc(cat.category)}" loading="lazy">` : `<span class="cat-fallback" aria-hidden="true">${esc(cat.emoji || "🍽️")}</span>`}<span class="cat-arrow">‹</span></button>`;
+      const image = categoryImage(images, cat.category);
+      return `<button type="button" class="category-card${selectedCategory === cat.category ? " active" : ""}" data-action="filter-category" data-index="${i}">${image ? `<img class="cat-thumb" src="${esc(image)}" alt="${esc(cat.category)}" loading="lazy" decoding="async">` : `<span class="cat-fallback" aria-hidden="true">${esc(cat.emoji || "🍽️")}</span>`}<span class="cat-copy"><span class="cat-name">${esc(cat.category)}</span><span class="cat-count">${cat.items.length} صنف</span></span></button>`;
     }).join("");
     $("showAllCategories").hidden = !selectedCategory;
   }
   function filterCategory(index) {
-    const cat = adminImageCategories[Number(index)]; if (!cat) return;
+    const cat = MENU[Number(index)]; if (!cat) return;
     selectedCategory = cat.category;
     document.querySelectorAll("#menu .cat").forEach((section) => {
       const title = section.querySelector(".cat-title").textContent.trim();
@@ -1019,7 +1042,7 @@
 
     const catImages = settingJSON("categoryImages", {});
     $("menu").innerHTML = shownMenu.length ? shownMenu.map((cat, ci) => {
-      const catImage = safeUrl(catImages[cat.category] || "");
+      const catImage = categoryImage(catImages, cat.category);
       return `
       <section class="cat" id="cat-${ci}">
         <h2 class="cat-title${catImage ? " has-image" : ""}"${catImage ? ` style="background-image:url('${esc(catImage)}')"` : ""}><span>${esc(cat.category)}</span></h2>
@@ -1696,13 +1719,7 @@
         <div class="a-btns">
           <button type="button" class="a-btn" data-action="save-settings">حفظ الإعدادات</button>
         </div>
-      </div>
-      <div class="a-box">
-        <h3>صور أقسام المنيو</h3>
-        <p class="hint">ارفع صورة حقيقية مختلفة لكل قسم. الأقسام المحذوفة من المنيو لا تظهر هنا تلقائيًا.</p>
-        <div id="categoryImageManager"></div>
       </div>`;
-    renderCategoryImageManager();
   }
 
   let adminImageCategories = [];
@@ -1715,13 +1732,13 @@
       if (error) throw error;
       const map = new Map();
       (data || []).forEach((row) => {
-        const name = row.category || "أخرى";
-        if (!map.has(name)) map.set(name, { category:name, emoji:row.emoji || "🍽️" });
+        const name = cleanCategoryName(row.category), key = categoryKey(name);
+        if (!map.has(key)) map.set(key, { category:name, emoji:row.emoji || "🍽️" });
       });
       adminImageCategories = [...map.values()];
       const images = settingJSON("categoryImages", {});
       box.innerHTML = adminImageCategories.length ? adminImageCategories.map((cat, index) => {
-        const image = safeUrl(images[cat.category] || "");
+        const image = categoryImage(images, cat.category);
         return `<div class="m-item" data-category-image="${index}"><div class="m-head"><span class="m-emoji">${esc(cat.emoji)}</span><b>${esc(cat.category)}</b></div>${image ? `<img class="thumb category-preview" src="${esc(image)}" alt="معاينة ${esc(cat.category)}">` : `<p class="hint">لا توجد صورة مخصصة — سيظهر التدرج اللوني.</p>`}<label class="a-label">📱 ارفع صورة ${esc(cat.category)}</label><input class="a-input" type="file" accept="image/*" data-category-upload="${index}"><div class="a-btns">${image ? `<a class="a-btn ghost" href="${esc(image)}" target="_blank" rel="noopener">معاينة</a><button type="button" class="del-btn" data-action="delete-category-image" data-index="${index}">حذف الصورة</button>` : ""}</div></div>`;
       }).join("") : `<p class="hint">أضف أصنافًا للمنيو أولًا لتظهر الأقسام هنا.</p>`;
     } catch (err) {
@@ -1745,15 +1762,21 @@
     input.disabled = true;
     try {
       const url = await uploadMenuImage(file);
-      const images = settingJSON("categoryImages", {}); images[cat.category] = url;
+      const images = settingJSON("categoryImages", {});
+      Object.keys(images).forEach((key) => { if (categoryKey(key) === categoryKey(cat.category)) delete images[key]; });
+      images[cleanCategoryName(cat.category)] = url;
       await saveCategoryImages(images, `تم حفظ صورة قسم ${cat.category} ✅`);
     } catch (err) { console.error(err); adminMsg(uploadErrorMessage(err)); input.value = ""; }
     finally { input.disabled = false; }
   }
 
   async function deleteCategoryImage(index) {
-    const cat = MENU[Number(index)]; if (!cat) return;
-    try { const images = settingJSON("categoryImages", {}); delete images[cat.category]; await saveCategoryImages(images, "تم حذف صورة القسم ✅"); }
+    const cat = adminImageCategories[Number(index)]; if (!cat) return;
+    try {
+      const images = settingJSON("categoryImages", {});
+      Object.keys(images).forEach((key) => { if (categoryKey(key) === categoryKey(cat.category)) delete images[key]; });
+      await saveCategoryImages(images, "تم حذف صورة القسم ✅");
+    }
     catch (err) { console.error(err); adminMsg("تعذر حذف الصورة."); }
   }
 
@@ -1876,6 +1899,11 @@
   async function renderMenuTab() {
     $("tab-menu").innerHTML = `
       <div class="a-box">
+        <h3>صور أقسام المنيو</h3>
+        <p class="hint">ارفع صورة رأسية مختلفة لكل قسم. يتم حفظها وعرضها فورًا في الموقع.</p>
+        <div id="categoryImageManager"><p class="hint">جاري تحميل الأقسام…</p></div>
+      </div>
+      <div class="a-box">
         <h3>إضافة صنف جديد</h3>
         <div class="a-row">
           <input class="a-input" id="newItemName" placeholder="اسم الصنف">
@@ -1892,6 +1920,7 @@
         <div class="a-btns"><button type="button" class="a-btn" data-action="add-item">إضافة الصنف</button></div>
       </div>
       <div class="a-box"><h3>أصناف المنيو</h3><div id="menuAdminList"><p class="hint">جاري التحميل…</p></div></div>`;
+    renderCategoryImageManager();
 
     try {
       const { data, error } = await sb.from("menu_items").select("*").order("id");
