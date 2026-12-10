@@ -482,6 +482,19 @@
     .data-progress.loading { animation:none; }
   }
 
+
+  /* توحيد أيقونات الهيدر وحالة المطعم */
+  .top-actions { gap:8px; }
+  .header-action,.header-cart { width:44px; min-width:44px; height:44px; padding:0; border-radius:50%; display:grid; place-items:center; color:#fff; background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.13); box-shadow:none; }
+  .header-action:hover,.header-cart:hover { background:rgba(255,255,255,.17); }
+  .header-action svg { width:21px; height:21px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  .header-action b { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+  .header-cart i { top:-3px; left:-4px; min-width:18px; height:18px; background:var(--gold); color:#151515; border:2px solid #151515; font-size:9px; }
+  .main-header .status { min-height:36px; display:inline-flex; align-items:center; gap:6px; padding:6px 11px; background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.13); color:#fff; }
+  .main-header .status::before { content:""; width:8px; height:8px; border-radius:50%; background:var(--gold); box-shadow:0 0 0 3px rgba(240,138,36,.16); }
+  .main-header .status.closed::before { background:#fff; box-shadow:0 0 0 3px rgba(255,255,255,.13); }
+  @media (max-width:390px) { .top-actions{gap:5px}.header-action,.header-cart{width:39px;min-width:39px;height:39px}.header-action svg{width:19px;height:19px}.main-header .status{display:none} }
+
   noscript p { text-align: center; padding: 40px 20px; font-weight: 700; }
 </style>
 </head>
@@ -494,7 +507,12 @@
 <div id="siteView">
   <header class="topbar main-header">
     <a class="brand header-brand" href="#" aria-label="الصفحة الرئيسية"><img class="brand-logo" src="assets/dragon-pizza-logo.png" alt="شعار Dragon Pizza"><span><b id="brandName">Dragon Pizza</b><small>بيتزا بطعم التنين</small></span></a>
-    <div class="top-actions"><button type="button" class="header-action" data-action="open-account"><span>👤</span><b>حسابي</b></button><button type="button" class="header-action" data-action="open-track"><span>📦</span><b>تتبع</b></button><button type="button" class="header-action header-cart" data-action="open-cart"><span>🛒<i id="headerCartCount">0</i></span><b id="headerCartTotal">السلة</b></button><span id="statusBadge" class="status open" role="status">مفتوح</span></div>
+    <div class="top-actions">
+      <button type="button" class="header-action" data-action="open-account" aria-label="حسابي" title="حسابي"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4.5 21a7.5 7.5 0 0 1 15 0"></path></svg></button>
+      <button type="button" class="header-action" data-action="open-track" aria-label="تتبع الطلب" title="تتبع الطلب"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h11v11H3zM14 10h4l3 3v4h-7z"></path><circle cx="7" cy="19" r="2"></circle><circle cx="18" cy="19" r="2"></circle></svg></button>
+      <button type="button" class="header-action header-cart" data-action="open-cart" aria-label="السلة" title="السلة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.2 10h10.7l2-7H6"></path><circle cx="9" cy="19" r="1.5"></circle><circle cx="18" cy="19" r="1.5"></circle></svg><i id="headerCartCount">0</i><b id="headerCartTotal">السلة</b></button>
+      <span id="statusBadge" class="status open" role="status">مفتوح</span>
+    </div>
   </header>
 
   <section class="hero">
