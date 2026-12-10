@@ -530,6 +530,12 @@
   .catnav button { text-decoration:none; color:var(--dark); font-weight:700; font-size:14px; padding:8px 16px; border-radius:999px; background:#fff; border:1px solid var(--line); flex-shrink:0; cursor:pointer; transition:background .15s,color .15s; }
   .catnav button:hover,.catnav button.active { background:var(--red); color:#fff; border-color:var(--red); }
 
+
+  /* فيديو عرض اليوم */
+  .hero-video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center 48%; background:#5f080c; }
+  .hero-video-preview { width:100%; max-height:260px; border-radius:14px; background:#111; margin-top:10px; }
+  @media (min-width:900px) { .hero-video { object-position:center 52%; } }
+
   noscript p { text-align: center; padding: 40px 20px; font-weight: 700; }
 </style>
 </head>
@@ -1009,7 +1015,40 @@
     const count = document.querySelectorAll(".hero-slide").length;
     if (count > 1) heroSlideTimer = setInterval(() => showHeroSlide(heroSlideIndex + 1, false), 4500);
   }
+  let heroVideoObserver = null, activeHeroVideo = null, heroVideoFallback = "";
+  const reduceHeroMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function stopHeroVideoMonitoring() {
+    if (heroVideoObserver) heroVideoObserver.disconnect();
+    heroVideoObserver = null;
+    if (activeHeroVideo) activeHeroVideo.pause();
+    activeHeroVideo = null;
+  }
+  function syncHeroVideoPlayback() {
+    if (!activeHeroVideo || reduceHeroMotion() || document.hidden) { if (activeHeroVideo) activeHeroVideo.pause(); return; }
+    if (activeHeroVideo.dataset.visible === "yes") activeHeroVideo.play().catch(() => {});
+    else activeHeroVideo.pause();
+  }
+  function renderHeroMedia(fallback) {
+    const videoUrl = safeUrl(SETTINGS.heroVideo || "");
+    heroVideoFallback = fallback || "";
+    if (!videoUrl) { renderHeroSlider(fallback); return; }
+    clearInterval(heroSlideTimer); stopHeroVideoMonitoring();
+    const poster = safeUrl(SETTINGS.heroImage || fallback || "");
+    const autoplay = reduceHeroMotion() ? "" : " autoplay";
+    $("heroSlides").innerHTML = `<video class="hero-video" src="${esc(videoUrl)}"${poster ? ` poster="${esc(poster)}"` : ""}${autoplay} muted loop playsinline preload="metadata"></video>`;
+    $("heroDots").innerHTML = "";
+    document.querySelector(".hero").classList.add("has-image");
+    activeHeroVideo = document.querySelector(".hero-video");
+    activeHeroVideo.addEventListener("error", () => { stopHeroVideoMonitoring(); renderHeroSlider(heroVideoFallback); }, { once:true });
+    if (!reduceHeroMotion() && "IntersectionObserver" in window) {
+      heroVideoObserver = new IntersectionObserver(([entry]) => { if (!activeHeroVideo) return; activeHeroVideo.dataset.visible = entry.isIntersecting ? "yes" : "no"; syncHeroVideoPlayback(); }, { threshold:.2 });
+      heroVideoObserver.observe(document.querySelector(".hero"));
+    }
+  }
+  document.addEventListener("visibilitychange", syncHeroVideoPlayback);
+
   function renderHeroSlider(fallback) {
+    stopHeroVideoMonitoring();
     const urls = heroSlideUrls(fallback), box = $("heroSlides"), dots = $("heroDots");
     heroSlideIndex = 0;
     box.innerHTML = urls.map((url, i) => `<img class="hero-slide${i === 0 ? " active" : ""}" src="${esc(url)}" alt="" ${i === 0 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`).join("");
@@ -1054,7 +1093,7 @@
     // صورة الهيرو من الإعدادات، أو أول صورة منتج حقيقية متاحة كخيار احتياطي
     const heroProduct = ALL.find((item) => item.image);
     const heroImage = safeUrl(SETTINGS.heroImage || (heroProduct && heroProduct.image) || "");
-    renderHeroSlider(heroImage);
+    renderHeroMedia(heroImage);
     const trust = [SETTINGS.deliveryEta && `🚚 التوصيل ${SETTINGS.deliveryEta} دقيقة`, SETTINGS.rating && `⭐ ${SETTINGS.rating}`, SETTINGS.ordersCount && `أكثر من ${SETTINGS.ordersCount} طلب`].filter(Boolean);
     $("trustbar").hidden = !trust.length;
     $("trustbar").innerHTML = trust.map((x) => `<span>${esc(x)}</span>`).join("");
@@ -1546,6 +1585,7 @@
       case "save-customer-address": saveCustomerAddress(); break;
       case "delete-category-image": deleteCategoryImage(el.dataset.index); break;
       case "delete-hero-slide": deleteHeroSlide(el.dataset.index); break;
+      case "delete-hero-video": deleteHeroVideo(); break;
       case "hero-slide": showHeroSlide(Number(el.dataset.index), true); break;
       case "filter-category": filterCategory(el.dataset.index); break;
       case "filter-menu-category": filterMenuCategory(el.dataset.index); break;
@@ -1575,6 +1615,7 @@
     if (e.target.matches('[data-setting-upload]')) uploadSettingImage(e.target);
     if (e.target.matches('[data-category-upload]')) uploadCategoryImage(e.target);
     if (e.target.matches('[data-hero-slides-upload]')) uploadHeroSlides(e.target);
+    if (e.target.matches('[data-hero-video-upload]')) uploadHeroVideo(e.target);
   });
 
   // تعطيل إرسال النموذج بالـ Enter في الحقول غير المكتملة
@@ -1767,7 +1808,10 @@
         <label class="a-label" for="heroImageFile">📱 ارفع صورة الهيرو من الموبايل</label>
         <input class="a-input" id="heroImageFile" type="file" accept="image/*" data-setting-upload="heroImage">
         <p class="hint">اختر صورة بيتزا أفقية نظيفة بدون نصوص، وسيتم ضغطها ورفعها تلقائيًا.</p>
-        <label class="a-label" for="heroSlidesFiles">📱 صور عرض اليوم (حتى 10 صور)</label>
+        <label class="a-label" for="heroVideoFile">🎬 فيديو عرض اليوم (MP4 أو WebM — أقصى 15 ميجا)</label>
+        <input class="a-input" id="heroVideoFile" type="file" accept="video/mp4,video/webm,video/*" data-hero-video-upload>
+        <div id="heroVideoManager"></div>
+        <label class="a-label" for="heroSlidesFiles">📱 صور عرض اليوم الاحتياطية (حتى 10 صور)</label>
         <input class="a-input" id="heroSlidesFiles" type="file" accept="image/*" multiple data-hero-slides-upload>
         <p class="hint">يمكنك اختيار أكثر من صورة مرة واحدة.</p>
         <div id="heroSlidesManager"></div>
@@ -1794,7 +1838,38 @@
           <button type="button" class="a-btn" data-action="save-settings">حفظ الإعدادات</button>
         </div>
       </div>`;
+    renderHeroVideoManager();
     renderHeroSlidesManager();
+  }
+
+  function renderHeroVideoManager() {
+    const box = $("heroVideoManager"); if (!box) return;
+    const url = safeUrl(SETTINGS.heroVideo || "");
+    box.innerHTML = url ? `<video class="hero-video-preview" src="${esc(url)}" controls muted playsinline preload="metadata"></video><div class="a-btns"><button type="button" class="del-btn" data-action="delete-hero-video">حذف الفيديو</button></div>` : `<p class="hint">مفيش فيديو حاليًا — هيظهر سلايدر الصور تلقائيًا.</p>`;
+  }
+  async function saveHeroVideo(url, message) {
+    const { error } = await sb.from("settings").upsert({ key:"heroVideo", value:url || "" }, { onConflict:"key" });
+    if (error) throw error; SETTINGS.heroVideo = url || ""; adminMsg(message, true); renderHeroVideoManager();
+  }
+  async function uploadHeroVideo(input) {
+    const file = input.files && input.files[0]; if (!file) return;
+    if (file.size > 15 * 1024 * 1024) { adminMsg("قص الفيديو 15 ثانية من الموبايل وجرّب تاني"); input.value = ""; return; }
+    const ext = ((file.name || "").split(".").pop() || "").toLowerCase();
+    if (!String(file.type || "").startsWith("video/") || !["mp4","webm"].includes(ext)) { adminMsg("اختار فيديو بصيغة MP4 أو WebM."); input.value = ""; return; }
+    input.disabled = true;
+    try {
+      const path = `video-${Date.now()}-${Math.random().toString(36).slice(2,10)}.${ext}`;
+      const { error } = await sb.storage.from("menu").upload(path, file, { contentType:file.type, upsert:false });
+      if (error) throw error;
+      const { data } = sb.storage.from("menu").getPublicUrl(path);
+      if (!data || !data.publicUrl) throw new Error("تعذر إنشاء رابط الفيديو");
+      await saveHeroVideo(data.publicUrl, "تم رفع فيديو عرض اليوم ✅"); input.value = "";
+    } catch (err) { console.error(err); adminMsg(uploadErrorMessage(err)); }
+    finally { input.disabled = false; }
+  }
+  async function deleteHeroVideo() {
+    try { await saveHeroVideo("", "تم حذف الفيديو — رجعنا لسلايدر الصور ✅"); }
+    catch (err) { console.error(err); adminMsg("تعذر حذف الفيديو."); }
   }
 
   function renderHeroSlidesManager() {
