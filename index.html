@@ -341,7 +341,7 @@
   .category-card { border:0; box-shadow:0 10px 32px #39100510; transition:transform .22s,box-shadow .22s; }
   .category-card:hover { transform:translateY(-4px); box-shadow:0 16px 38px #39100520; }
   .category-card .cat-thumb,.category-card .cat-fallback { border-radius:18px; }
-  .category-card .cat-fallback { font-size:0; background:#181818 url('assets/dragon-pizza-logo.png') center/82% no-repeat; }
+  .category-card .cat-fallback { font-size:52px; color:#fff; background:linear-gradient(135deg,#5f080c 0%,#a51b20 58%,#d99b3d 140%); text-shadow:0 4px 18px #0005; }
   .home-highlights { display:grid; gap:38px; margin:34px 0 15px; }
   .feature-section h2 { font-size:clamp(24px,6vw,34px); margin-bottom:4px; }
   .feature-section .feature-kicker { color:var(--red); font-size:12px; font-weight:800; }
@@ -439,17 +439,80 @@
     .hero-inner { transform:translateY(42px); }
   }
 
+
+  /* ضبط صورة الهيرو حول الطعام مع تعتيم متدرج أنيق */
+  .hero { background-position:center 44%; border-radius:0 0 28px 28px; overflow:visible; }
+  .hero::before { content:""; position:absolute; inset:0; border-radius:inherit; background:linear-gradient(180deg,rgba(0,0,0,.28) 0%,rgba(0,0,0,.06) 38%,rgba(0,0,0,.72) 100%); pointer-events:none; }
+  .hero.has-image::before { background:linear-gradient(180deg,rgba(0,0,0,.3) 0%,rgba(0,0,0,.04) 38%,rgba(0,0,0,.76) 100%); }
+  @media (min-width:900px) { .hero { background-position:center 52%; border-radius:0 0 38px 38px; } }
+
+
+  /* تجربة الفتح والحركة الخفيفة */
+  .data-progress { position:fixed; top:0; right:0; left:0; height:3px; z-index:200; opacity:0; transform:scaleX(0); transform-origin:right; background:linear-gradient(90deg,var(--red),var(--gold)); transition:opacity .2s,transform .55s ease; }
+  .data-progress.loading { opacity:1; transform:scaleX(.72); animation:loadPulse .9s ease-in-out infinite alternate; }
+  .data-progress.done { opacity:0; transform:scaleX(1); }
+  @keyframes loadPulse { to { filter:brightness(1.35); transform:scaleX(.9); } }
+  .splash { position:fixed; inset:0; z-index:190; display:none; place-items:center; background:#151515; opacity:0; }
+  .splash.active { display:grid; animation:splashLife 1.15s ease both; }
+  .splash-mark { position:relative; width:126px; height:126px; overflow:hidden; border-radius:50%; animation:splashLogo .8s cubic-bezier(.2,.8,.2,1) both; }
+  .splash-mark img { width:100%; height:100%; object-fit:cover; border-radius:50%; }
+  .splash-mark span { position:absolute; inset:-30%; background:linear-gradient(110deg,transparent 35%,rgba(255,199,90,.75) 50%,transparent 65%); transform:translateX(130%); animation:logoShimmer .7s .2s ease-out both; }
+  @keyframes splashLogo { from { opacity:0; transform:scale(.72); } to { opacity:1; transform:scale(1); } }
+  @keyframes logoShimmer { to { transform:translateX(-130%); } }
+  @keyframes splashLife { 0%{opacity:0} 12%,75%{opacity:1} 100%{opacity:0;visibility:hidden} }
+  .hero-inner > * { opacity:0; transform:translateY(16px); }
+  .hero.entered .hero-inner > * { animation:fadeUp .48s ease forwards; }
+  .hero.entered .hero-inner > *:nth-child(2) { animation-delay:.08s; }
+  .hero.entered .hero-inner > *:nth-child(3) { animation-delay:.14s; }
+  .hero.entered .hero-inner > *:nth-child(4) { animation-delay:.2s; }
+  .hero.entered .hero-inner > *:nth-child(5) { animation-delay:.26s; }
+  @keyframes fadeUp { to { opacity:1; transform:none; } }
+  .category-card.reveal-ready { opacity:0; transform:translateY(18px); }
+  .category-card.revealed { animation:cardReveal .45s ease forwards; animation-delay:var(--reveal-delay,0ms); }
+  @keyframes cardReveal { to { opacity:1; transform:none; } }
+  .add:active,.modal-add:active,.send:active { transform:scale(.95); }
+  .header-cart.bump i,.fab.bump .count { animation:cartBounce .45s cubic-bezier(.2,.8,.3,1.4); }
+  @keyframes cartBounce { 50% { transform:scale(1.45) translateY(-2px); } }
+  .ripple-host { position:relative; overflow:hidden; }
+  .ripple-dot { position:absolute; border-radius:50%; background:rgba(255,255,255,.3); transform:scale(0); animation:ripple .5s ease-out; pointer-events:none; }
+  @keyframes ripple { to { transform:scale(4); opacity:0; } }
+  @media (prefers-reduced-motion:reduce) {
+    .splash { display:none !important; }
+    .hero-inner > *,.category-card.reveal-ready { opacity:1 !important; transform:none !important; animation:none !important; }
+    .data-progress.loading { animation:none; }
+  }
+
+
+  /* توحيد أيقونات الهيدر وحالة المطعم */
+  .top-actions { gap:8px; }
+  .header-action,.header-cart { width:44px; min-width:44px; height:44px; padding:0; border-radius:50%; display:grid; place-items:center; color:#fff; background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.13); box-shadow:none; }
+  .header-action:hover,.header-cart:hover { background:rgba(255,255,255,.17); }
+  .header-action svg { width:21px; height:21px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  .header-action b { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+  .header-cart i { top:-3px; left:-4px; min-width:18px; height:18px; background:var(--gold); color:#151515; border:2px solid #151515; font-size:9px; }
+  .main-header .status { min-height:36px; display:inline-flex; align-items:center; gap:6px; padding:6px 11px; background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.13); color:#fff; }
+  .main-header .status::before { content:""; width:8px; height:8px; border-radius:50%; background:var(--gold); box-shadow:0 0 0 3px rgba(240,138,36,.16); }
+  .main-header .status.closed::before { background:#fff; box-shadow:0 0 0 3px rgba(255,255,255,.13); }
+  @media (max-width:390px) { .top-actions{gap:5px}.header-action,.header-cart{width:39px;min-width:39px;height:39px}.header-action svg{width:19px;height:19px}.main-header .status{display:none} }
+
   noscript p { text-align: center; padding: 40px 20px; font-weight: 700; }
 </style>
 </head>
 <body>
+<div class="data-progress" id="dataProgress" aria-hidden="true"></div>
+<div class="splash" id="splash" aria-hidden="true"><div class="splash-mark"><img src="assets/dragon-pizza-logo.png" alt=""><span></span></div></div>
 <noscript><p>يجب تفعيل جافاسكربت لعرض المنيو والطلب أونلاين.</p></noscript>
 
 <!-- ======================= الموقع (للعملاء) ======================= -->
 <div id="siteView">
   <header class="topbar main-header">
     <a class="brand header-brand" href="#" aria-label="الصفحة الرئيسية"><img class="brand-logo" src="assets/dragon-pizza-logo.png" alt="شعار Dragon Pizza"><span><b id="brandName">Dragon Pizza</b><small>بيتزا بطعم التنين</small></span></a>
-    <div class="top-actions"><button type="button" class="header-action" data-action="open-account"><span>👤</span><b>حسابي</b></button><button type="button" class="header-action" data-action="open-track"><span>📦</span><b>تتبع</b></button><button type="button" class="header-action header-cart" data-action="open-cart"><span>🛒<i id="headerCartCount">0</i></span><b id="headerCartTotal">السلة</b></button><span id="statusBadge" class="status open" role="status">مفتوح</span></div>
+    <div class="top-actions">
+      <button type="button" class="header-action" data-action="open-account" aria-label="حسابي" title="حسابي"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4.5 21a7.5 7.5 0 0 1 15 0"></path></svg></button>
+      <button type="button" class="header-action" data-action="open-track" aria-label="تتبع الطلب" title="تتبع الطلب"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h11v11H3zM14 10h4l3 3v4h-7z"></path><circle cx="7" cy="19" r="2"></circle><circle cx="18" cy="19" r="2"></circle></svg></button>
+      <button type="button" class="header-action header-cart" data-action="open-cart" aria-label="السلة" title="السلة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.2 10h10.7l2-7H6"></path><circle cx="9" cy="19" r="1.5"></circle><circle cx="18" cy="19" r="1.5"></circle></svg><i id="headerCartCount">0</i><b id="headerCartTotal">السلة</b></button>
+      <span id="statusBadge" class="status open" role="status">مفتوح</span>
+    </div>
   </header>
 
   <section class="hero">
@@ -710,7 +773,25 @@
     return `<div class="grid">${card.repeat(8)}</div>`;
   }
 
+  function setDataLoading(loading) {
+    const bar = $("dataProgress");
+    bar.className = "data-progress " + (loading ? "loading" : "done");
+    if (!loading) setTimeout(() => { bar.className = "data-progress"; }, 350);
+  }
+
+  function runEntranceAnimations() {
+    requestAnimationFrame(() => document.querySelector(".hero").classList.add("entered"));
+    const cards = [...document.querySelectorAll(".category-card")];
+    if (!("IntersectionObserver" in window)) { cards.forEach((c) => c.classList.add("revealed")); return; }
+    const observer = new IntersectionObserver((entries) => entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      entry.target.classList.add("revealed"); observer.unobserve(entry.target);
+    }), { threshold:.12 });
+    cards.forEach((card, i) => { card.classList.add("reveal-ready"); card.style.setProperty("--reveal-delay", `${Math.min(i, 7) * 55}ms`); observer.observe(card); });
+  }
+
   async function loadSite() {
+    setDataLoading(true);
     $("menu").innerHTML = skeletonHTML();
     if (!sb) { renderLoadError("تعذر الاتصال بمكتبة البيانات."); return; }
 
@@ -743,9 +824,11 @@
 
       renderSite();
       renderCart();
+      setDataLoading(false);
     } catch (err) {
       console.error("loadSite:", err);
       renderLoadError("تعذر تحميل البيانات، تأكد من الاتصال بالإنترنت.");
+      setDataLoading(false);
     }
   }
 
@@ -823,7 +906,7 @@
     $("categoryHub").hidden = !MENU.length;
     $("categoryGrid").innerHTML = MENU.map((cat, i) => {
       const image = safeUrl(images[cat.category] || "");
-      return `<button type="button" class="category-card${selectedCategory === cat.category ? " active" : ""}" data-action="filter-category" data-index="${i}"><span class="cat-copy"><span class="cat-name">${esc(cat.category)}</span><span class="cat-count">${cat.items.length} صنف</span></span>${image ? `<img class="cat-thumb" src="${esc(image)}" alt="${esc(cat.category)}" loading="lazy">` : `<span class="cat-fallback" aria-hidden="true"></span>`}<span class="cat-arrow">‹</span></button>`;
+      return `<button type="button" class="category-card${selectedCategory === cat.category ? " active" : ""}" data-action="filter-category" data-index="${i}"><span class="cat-copy"><span class="cat-name">${esc(cat.category)}</span><span class="cat-count">${cat.items.length} صنف</span></span>${image ? `<img class="cat-thumb" src="${esc(image)}" alt="${esc(cat.category)}" loading="lazy">` : `<span class="cat-fallback" aria-hidden="true">${esc(cat.emoji || "🍽️")}</span>`}<span class="cat-arrow">‹</span></button>`;
     }).join("");
     $("showAllCategories").hidden = !selectedCategory;
   }
@@ -895,7 +978,7 @@
     const description = SETTINGS.tagline || "اطلب أكل لذيذ أونلاين";
     document.querySelector('meta[name="description"]').content = description;
     $("ogTitle").content = name; $("ogDescription").content = description;
-    $("ogImage").content = safeUrl(SETTINGS.ogImage || SETTINGS.heroImage || "");
+    $("ogImage").content = safeUrl(SETTINGS.heroImage || SETTINGS.ogImage || "");
     $("ogUrl").content = location.href.split("#")[0];
 
     const phone = digits(SETTINGS.phoneDisplay);
@@ -968,6 +1051,7 @@
       $("backCategories").hidden = true;
     }
     setupScrollSpy();
+    runEntranceAnimations();
     setupGrowthTools();
     onTypeChange();
   }
@@ -1068,6 +1152,7 @@
     renderFab();
   }
 
+  let lastRenderedCartCount = 0;
   function renderFab() {
     const n = cartCount();
     $("fab").classList.toggle("show", n > 0);
@@ -1075,6 +1160,10 @@
     $("fabTotal").textContent = money(cartSubtotal());
     $("headerCartCount").textContent = n;
     $("headerCartTotal").textContent = "السلة";
+    if (n > lastRenderedCartCount) {
+      [$("fab"), document.querySelector(".header-cart")].forEach((el) => { if (!el) return; el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump"); });
+    }
+    lastRenderedCartCount = n;
   }
 
   function onTypeChange() {
@@ -1366,6 +1455,7 @@
       case "customer-signup": customerSignup(); break;
       case "customer-logout": customerLogout(); break;
       case "save-customer-address": saveCustomerAddress(); break;
+      case "delete-category-image": deleteCategoryImage(el.dataset.index); break;
       case "filter-category": filterCategory(el.dataset.index); break;
       case "show-all-categories": showAllCategories(); break;
       case "open-cart": openCart(); break;
@@ -1391,6 +1481,7 @@
   document.addEventListener("change", (e) => {
     if (e.target.matches('[data-image-upload]')) onMenuImageSelected(e.target);
     if (e.target.matches('[data-setting-upload]')) uploadSettingImage(e.target);
+    if (e.target.matches('[data-category-upload]')) uploadCategoryImage(e.target);
   });
 
   // تعطيل إرسال النموذج بالـ Enter في الحقول غير المكتملة
@@ -1560,7 +1651,6 @@
     { key: "deliveryEta", label: "وقت التوصيل", placeholder: "30–45" },
     { key: "rating", label: "التقييم", placeholder: "4.8" },
     { key: "ordersCount", label: "عدد الطلبات", placeholder: "1000" },
-    { key: "categoryImages", label: "صور الأقسام (JSON)", placeholder: "{\"بيتزا\":\"https://…\"}" },
     { key: "instagram", label: "رابط Instagram", placeholder: "https://…" },
     { key: "facebook", label: "رابط Facebook", placeholder: "https://…" },
     { key: "tiktok", label: "رابط TikTok", placeholder: "https://…" },
@@ -1581,6 +1671,9 @@
       <div class="a-box">
         <h3>إعدادات الموقع</h3>
         ${textFields}
+        <label class="a-label" for="heroImageFile">📱 ارفع صورة الهيرو من الموبايل</label>
+        <input class="a-input" id="heroImageFile" type="file" accept="image/*" data-setting-upload="heroImage">
+        <p class="hint">اختر صورة بيتزا أفقية نظيفة بدون نصوص، وسيتم ضغطها ورفعها تلقائيًا.</p>
         <label class="a-label" for="promoBannerFile">📱 ارفع بانر العروض من الموبايل</label>
         <input class="a-input" id="promoBannerFile" type="file" accept="image/*" data-setting-upload="promoBanner">
         <p class="hint">المقاس المقترح: صورة أفقية 1600 × 700 بكسل.</p>
@@ -1603,7 +1696,49 @@
         <div class="a-btns">
           <button type="button" class="a-btn" data-action="save-settings">حفظ الإعدادات</button>
         </div>
+      </div>
+      <div class="a-box">
+        <h3>صور أقسام المنيو</h3>
+        <p class="hint">ارفع صورة حقيقية مختلفة لكل قسم. الأقسام المحذوفة من المنيو لا تظهر هنا تلقائيًا.</p>
+        <div id="categoryImageManager"></div>
       </div>`;
+    renderCategoryImageManager();
+  }
+
+  function renderCategoryImageManager() {
+    const box = $("categoryImageManager"); if (!box) return;
+    const images = settingJSON("categoryImages", {});
+    box.innerHTML = MENU.length ? MENU.map((cat, index) => {
+      const image = safeUrl(images[cat.category] || "");
+      return `<div class="m-item" data-category-image="${index}"><div class="m-head"><span class="m-emoji">${esc(cat.emoji || "🍽️")}</span><b>${esc(cat.category)}</b></div>${image ? `<img class="thumb category-preview" src="${esc(image)}" alt="معاينة ${esc(cat.category)}">` : `<p class="hint">لا توجد صورة مخصصة — سيظهر التدرج اللوني.</p>`}<label class="a-label">📱 ارفع صورة ${esc(cat.category)}</label><input class="a-input" type="file" accept="image/*" data-category-upload="${index}"><div class="a-btns">${image ? `<a class="a-btn ghost" href="${esc(image)}" target="_blank" rel="noopener">معاينة</a><button type="button" class="del-btn" data-action="delete-category-image" data-index="${index}">حذف الصورة</button>` : ""}</div></div>`;
+    }).join("") : `<p class="hint">أضف أصنافًا للمنيو أولًا لتظهر الأقسام هنا.</p>`;
+  }
+
+  async function saveCategoryImages(images, message) {
+    const value = JSON.stringify(images);
+    const { error } = await sb.from("settings").upsert({ key:"categoryImages", value }, { onConflict:"key" });
+    if (error) throw error;
+    SETTINGS.categoryImages = value;
+    adminMsg(message, true);
+    renderCategoryImageManager();
+  }
+
+  async function uploadCategoryImage(input) {
+    const cat = MENU[Number(input.dataset.categoryUpload)], file = input.files && input.files[0];
+    if (!cat || !file) return;
+    input.disabled = true;
+    try {
+      const url = await uploadMenuImage(file);
+      const images = settingJSON("categoryImages", {}); images[cat.category] = url;
+      await saveCategoryImages(images, `تم حفظ صورة قسم ${cat.category} ✅`);
+    } catch (err) { console.error(err); adminMsg(uploadErrorMessage(err)); input.value = ""; }
+    finally { input.disabled = false; }
+  }
+
+  async function deleteCategoryImage(index) {
+    const cat = MENU[Number(index)]; if (!cat) return;
+    try { const images = settingJSON("categoryImages", {}); delete images[cat.category]; await saveCategoryImages(images, "تم حذف صورة القسم ✅"); }
+    catch (err) { console.error(err); adminMsg("تعذر حذف الصورة."); }
   }
 
   async function saveSettings() {
@@ -1961,6 +2096,22 @@
   document.querySelectorAll(".tab").forEach((t) =>
     t.addEventListener("click", () => showTab(t.dataset.tab)));
   $("logoutBtn").addEventListener("click", logout);
+
+  // شاشة البداية تظهر مرة واحدة في الجلسة، ولا تظهر عند تفضيل تقليل الحركة
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches && !sessionStorage.getItem("dp_splash_seen")) {
+    sessionStorage.setItem("dp_splash_seen", "1");
+    $("splash").classList.add("active");
+    setTimeout(() => $("splash").remove(), 1200);
+  } else $("splash").remove();
+
+  document.addEventListener("pointerdown", (e) => {
+    const host = e.target.closest(".cta,.modal-add,.send,.a-btn,.category-card"); if (!host) return;
+    host.classList.add("ripple-host");
+    const rect = host.getBoundingClientRect(), size = Math.max(rect.width, rect.height);
+    const dot = document.createElement("span"); dot.className = "ripple-dot"; dot.style.width = dot.style.height = size + "px";
+    dot.style.right = (rect.right - e.clientX - size / 2) + "px"; dot.style.top = (e.clientY - rect.top - size / 2) + "px";
+    host.appendChild(dot); setTimeout(() => dot.remove(), 550);
+  });
 
   route(); // يحمّل الموقع أو اللوحة حسب الرابط الحالي
 })();
