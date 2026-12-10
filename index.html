@@ -507,6 +507,24 @@
   .category-preview { width:96px; height:128px; aspect-ratio:3/4; object-fit:cover; }
   @media (min-width:700px) { .category-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; } .category-card .cat-name { font-size:19px; } }
 
+
+  /* سلايدر عروض اليوم */
+  .hero-slides { position:absolute; inset:0; overflow:hidden; border-radius:inherit; z-index:0; background:#5f080c; }
+  .hero-slide { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center 44%; opacity:0; transition:opacity .75s ease; }
+  .hero-slide.active { opacity:1; }
+  .hero-dots { position:absolute; z-index:3; bottom:16px; left:50%; transform:translateX(-50%); display:flex; gap:7px; direction:ltr; }
+  .hero-dot { width:8px; height:8px; padding:0; border:0; border-radius:50%; background:rgba(255,255,255,.48); cursor:pointer; transition:width .25s,background .25s; }
+  .hero-dot.active { width:25px; border-radius:6px; background:var(--gold); }
+  .today-offer { display:inline-flex; align-items:center; width:max-content; padding:5px 11px; margin-bottom:7px; border-radius:999px; background:var(--red); color:#fff; font-size:11px; font-weight:800; }
+  .hero-inner { position:relative; z-index:4; }
+  .hero::before,.hero::after { z-index:1; }
+  .hero-admin-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:12px; }
+  .hero-admin-slide { position:relative; border:1px solid var(--line); border-radius:12px; overflow:hidden; background:#fafafa; }
+  .hero-admin-slide img { width:100%; aspect-ratio:16/10; object-fit:cover; }
+  .hero-admin-slide button { position:absolute; top:6px; left:6px; }
+  @media (min-width:700px) { .hero-slide { object-position:center 52%; } .hero-admin-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+  @media (prefers-reduced-motion:reduce) { .hero-slide { transition:none; } .hero-dot { transition:none; } }
+
   noscript p { text-align: center; padding: 40px 20px; font-weight: 700; }
 </style>
 </head>
@@ -528,7 +546,10 @@
   </header>
 
   <section class="hero">
+    <div class="hero-slides" id="heroSlides" aria-hidden="true"></div>
+    <div class="hero-dots" id="heroDots" aria-label="صور عروض اليوم"></div>
     <div class="hero-inner">
+      <span class="today-offer">عرض اليوم</span>
       <h1 id="heroName">Dragon Pizza</h1>
       <p id="heroTagline"></p>
       <p class="meta" id="heroHours"></p>
@@ -959,6 +980,39 @@
     $("categoryHub").scrollIntoView({behavior:"smooth"});
   }
 
+  let heroSlideIndex = 0, heroSlideTimer = null, heroTouchStart = 0;
+  function heroSlideUrls(fallback) {
+    const slides = settingJSON("heroSlides", []).map(safeUrl).filter(Boolean).slice(0, 10);
+    return slides.length ? slides : (fallback ? [fallback] : []);
+  }
+  function showHeroSlide(index, restart) {
+    const slides = [...document.querySelectorAll(".hero-slide")]; if (!slides.length) return;
+    heroSlideIndex = (index + slides.length) % slides.length;
+    slides.forEach((img, i) => img.classList.toggle("active", i === heroSlideIndex));
+    document.querySelectorAll(".hero-dot").forEach((dot, i) => dot.classList.toggle("active", i === heroSlideIndex));
+    if (restart) startHeroSlider();
+  }
+  function startHeroSlider() {
+    clearInterval(heroSlideTimer);
+    const count = document.querySelectorAll(".hero-slide").length;
+    if (count > 1) heroSlideTimer = setInterval(() => showHeroSlide(heroSlideIndex + 1, false), 4500);
+  }
+  function renderHeroSlider(fallback) {
+    const urls = heroSlideUrls(fallback), box = $("heroSlides"), dots = $("heroDots");
+    heroSlideIndex = 0;
+    box.innerHTML = urls.map((url, i) => `<img class="hero-slide${i === 0 ? " active" : ""}" src="${esc(url)}" alt="" ${i === 0 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`).join("");
+    dots.innerHTML = urls.length > 1 ? urls.map((_, i) => `<button type="button" class="hero-dot${i === 0 ? " active" : ""}" data-action="hero-slide" data-index="${i}" aria-label="العرض ${i + 1}"></button>`).join("") : "";
+    document.querySelector(".hero").classList.toggle("has-image", !!urls.length);
+    document.querySelector(".hero").style.backgroundImage = "";
+    startHeroSlider();
+  }
+  $("heroSlides").addEventListener("touchstart", (e) => { heroTouchStart = e.touches[0].clientX; clearInterval(heroSlideTimer); }, { passive:true });
+  $("heroSlides").addEventListener("touchend", (e) => {
+    const delta = e.changedTouches[0].clientX - heroTouchStart;
+    if (Math.abs(delta) > 45) showHeroSlide(heroSlideIndex + (delta > 0 ? -1 : 1), false);
+    startHeroSlider();
+  }, { passive:true });
+
   function featureCard(item) {
     const price = itemPrice(item);
     return `<article class="feature-card" data-product-id="${item.id}">${item.image ? `<img src="${esc(item.image)}" alt="${esc(item.name)}" loading="lazy" decoding="async">` : `<div class="image-placeholder" aria-label="لا توجد صورة"></div>`}<div class="feature-card-body"><h3>${esc(item.name)}</h3><p>${esc(item.desc || "")}</p><div class="feature-card-foot"><span class="price">${item.promoPrice != null && item.promoPrice < item.price ? `<del>${money(item.price)}</del> ${money(item.promoPrice)}` : money(price)}</span><span class="ctrl" data-ctrl="${item.id}">${ctrlHTML(item.id)}</span></div></div></article>`;
@@ -988,8 +1042,7 @@
     // صورة الهيرو من الإعدادات، أو أول صورة منتج حقيقية متاحة كخيار احتياطي
     const heroProduct = ALL.find((item) => item.image);
     const heroImage = safeUrl(SETTINGS.heroImage || (heroProduct && heroProduct.image) || "");
-    document.querySelector(".hero").classList.toggle("has-image", !!heroImage);
-    document.querySelector(".hero").style.backgroundImage = heroImage ? `url("${heroImage}")` : "";
+    renderHeroSlider(heroImage);
     const trust = [SETTINGS.deliveryEta && `🚚 التوصيل ${SETTINGS.deliveryEta} دقيقة`, SETTINGS.rating && `⭐ ${SETTINGS.rating}`, SETTINGS.ordersCount && `أكثر من ${SETTINGS.ordersCount} طلب`].filter(Boolean);
     $("trustbar").hidden = !trust.length;
     $("trustbar").innerHTML = trust.map((x) => `<span>${esc(x)}</span>`).join("");
@@ -1479,6 +1532,8 @@
       case "customer-logout": customerLogout(); break;
       case "save-customer-address": saveCustomerAddress(); break;
       case "delete-category-image": deleteCategoryImage(el.dataset.index); break;
+      case "delete-hero-slide": deleteHeroSlide(el.dataset.index); break;
+      case "hero-slide": showHeroSlide(Number(el.dataset.index), true); break;
       case "filter-category": filterCategory(el.dataset.index); break;
       case "show-all-categories": showAllCategories(); break;
       case "open-cart": openCart(); break;
@@ -1505,6 +1560,7 @@
     if (e.target.matches('[data-image-upload]')) onMenuImageSelected(e.target);
     if (e.target.matches('[data-setting-upload]')) uploadSettingImage(e.target);
     if (e.target.matches('[data-category-upload]')) uploadCategoryImage(e.target);
+    if (e.target.matches('[data-hero-slides-upload]')) uploadHeroSlides(e.target);
   });
 
   // تعطيل إرسال النموذج بالـ Enter في الحقول غير المكتملة
@@ -1697,6 +1753,10 @@
         <label class="a-label" for="heroImageFile">📱 ارفع صورة الهيرو من الموبايل</label>
         <input class="a-input" id="heroImageFile" type="file" accept="image/*" data-setting-upload="heroImage">
         <p class="hint">اختر صورة بيتزا أفقية نظيفة بدون نصوص، وسيتم ضغطها ورفعها تلقائيًا.</p>
+        <label class="a-label" for="heroSlidesFiles">📱 صور عرض اليوم (حتى 10 صور)</label>
+        <input class="a-input" id="heroSlidesFiles" type="file" accept="image/*" multiple data-hero-slides-upload>
+        <p class="hint">يمكنك اختيار أكثر من صورة مرة واحدة.</p>
+        <div id="heroSlidesManager"></div>
         <label class="a-label" for="promoBannerFile">📱 ارفع بانر العروض من الموبايل</label>
         <input class="a-input" id="promoBannerFile" type="file" accept="image/*" data-setting-upload="promoBanner">
         <p class="hint">المقاس المقترح: صورة أفقية 1600 × 700 بكسل.</p>
@@ -1720,6 +1780,34 @@
           <button type="button" class="a-btn" data-action="save-settings">حفظ الإعدادات</button>
         </div>
       </div>`;
+    renderHeroSlidesManager();
+  }
+
+  function renderHeroSlidesManager() {
+    const box = $("heroSlidesManager"); if (!box) return;
+    const slides = settingJSON("heroSlides", []).map(safeUrl).filter(Boolean).slice(0, 10);
+    box.innerHTML = slides.length ? `<div class="hero-admin-grid">${slides.map((url, i) => `<div class="hero-admin-slide"><img src="${esc(url)}" alt="معاينة العرض ${i + 1}" loading="lazy"><button type="button" class="del-btn" data-action="delete-hero-slide" data-index="${i}">حذف</button></div>`).join("")}</div>` : `<p class="hint">مفيش صور عروض مرفوعة حاليًا.</p>`;
+  }
+  async function saveHeroSlides(slides, message) {
+    const value = JSON.stringify(slides.slice(0, 10));
+    const { error } = await sb.from("settings").upsert({ key:"heroSlides", value }, { onConflict:"key" });
+    if (error) throw error; SETTINGS.heroSlides = value; adminMsg(message, true); renderHeroSlidesManager();
+  }
+  async function uploadHeroSlides(input) {
+    const files = [...(input.files || [])], current = settingJSON("heroSlides", []).map(safeUrl).filter(Boolean);
+    if (!files.length) return;
+    if (current.length + files.length > 10) { adminMsg("الحد الأقصى 10 صور لعرض اليوم."); input.value = ""; return; }
+    input.disabled = true;
+    try {
+      const uploaded = [];
+      for (const file of files) uploaded.push(await uploadMenuImage(file));
+      await saveHeroSlides([...current, ...uploaded], "تم رفع صور عرض اليوم ✅"); input.value = "";
+    } catch (err) { console.error(err); adminMsg(uploadErrorMessage(err)); }
+    finally { input.disabled = false; }
+  }
+  async function deleteHeroSlide(index) {
+    try { const slides = settingJSON("heroSlides", []).map(safeUrl).filter(Boolean); slides.splice(Number(index), 1); await saveHeroSlides(slides, "تم حذف صورة العرض ✅"); }
+    catch (err) { console.error(err); adminMsg("تعذر حذف صورة العرض."); }
   }
 
   let adminImageCategories = [];
