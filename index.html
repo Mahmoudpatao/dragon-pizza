@@ -439,6 +439,13 @@
     .hero-inner { transform:translateY(42px); }
   }
 
+
+  /* ضبط صورة الهيرو حول الطعام مع تعتيم متدرج أنيق */
+  .hero { background-position:center 44%; border-radius:0 0 28px 28px; overflow:visible; }
+  .hero::before { content:""; position:absolute; inset:0; border-radius:inherit; background:linear-gradient(180deg,rgba(0,0,0,.28) 0%,rgba(0,0,0,.06) 38%,rgba(0,0,0,.72) 100%); pointer-events:none; }
+  .hero.has-image::before { background:linear-gradient(180deg,rgba(0,0,0,.3) 0%,rgba(0,0,0,.04) 38%,rgba(0,0,0,.76) 100%); }
+  @media (min-width:900px) { .hero { background-position:center 52%; border-radius:0 0 38px 38px; } }
+
   noscript p { text-align: center; padding: 40px 20px; font-weight: 700; }
 </style>
 </head>
@@ -895,7 +902,7 @@
     const description = SETTINGS.tagline || "اطلب أكل لذيذ أونلاين";
     document.querySelector('meta[name="description"]').content = description;
     $("ogTitle").content = name; $("ogDescription").content = description;
-    $("ogImage").content = safeUrl(SETTINGS.ogImage || SETTINGS.heroImage || "");
+    $("ogImage").content = safeUrl(SETTINGS.heroImage || SETTINGS.ogImage || "");
     $("ogUrl").content = location.href.split("#")[0];
 
     const phone = digits(SETTINGS.phoneDisplay);
@@ -1582,6 +1589,9 @@
       <div class="a-box">
         <h3>إعدادات الموقع</h3>
         ${textFields}
+        <label class="a-label" for="heroImageFile">📱 ارفع صورة الهيرو من الموبايل</label>
+        <input class="a-input" id="heroImageFile" type="file" accept="image/*" data-setting-upload="heroImage">
+        <p class="hint">اختر صورة بيتزا أفقية نظيفة بدون نصوص، وسيتم ضغطها ورفعها تلقائيًا.</p>
         <label class="a-label" for="promoBannerFile">📱 ارفع بانر العروض من الموبايل</label>
         <input class="a-input" id="promoBannerFile" type="file" accept="image/*" data-setting-upload="promoBanner">
         <p class="hint">المقاس المقترح: صورة أفقية 1600 × 700 بكسل.</p>
