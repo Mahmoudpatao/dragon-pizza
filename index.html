@@ -911,7 +911,7 @@
     $("showAllCategories").hidden = !selectedCategory;
   }
   function filterCategory(index) {
-    const cat = MENU[Number(index)]; if (!cat) return;
+    const cat = adminImageCategories[Number(index)]; if (!cat) return;
     selectedCategory = cat.category;
     document.querySelectorAll("#menu .cat").forEach((section) => {
       const title = section.querySelector(".cat-title").textContent.trim();
@@ -1705,13 +1705,29 @@
     renderCategoryImageManager();
   }
 
-  function renderCategoryImageManager() {
+  let adminImageCategories = [];
+  async function renderCategoryImageManager() {
     const box = $("categoryImageManager"); if (!box) return;
-    const images = settingJSON("categoryImages", {});
-    box.innerHTML = MENU.length ? MENU.map((cat, index) => {
-      const image = safeUrl(images[cat.category] || "");
-      return `<div class="m-item" data-category-image="${index}"><div class="m-head"><span class="m-emoji">${esc(cat.emoji || "🍽️")}</span><b>${esc(cat.category)}</b></div>${image ? `<img class="thumb category-preview" src="${esc(image)}" alt="معاينة ${esc(cat.category)}">` : `<p class="hint">لا توجد صورة مخصصة — سيظهر التدرج اللوني.</p>`}<label class="a-label">📱 ارفع صورة ${esc(cat.category)}</label><input class="a-input" type="file" accept="image/*" data-category-upload="${index}"><div class="a-btns">${image ? `<a class="a-btn ghost" href="${esc(image)}" target="_blank" rel="noopener">معاينة</a><button type="button" class="del-btn" data-action="delete-category-image" data-index="${index}">حذف الصورة</button>` : ""}</div></div>`;
-    }).join("") : `<p class="hint">أضف أصنافًا للمنيو أولًا لتظهر الأقسام هنا.</p>`;
+    box.innerHTML = `<p class="hint">جاري تحميل الأقسام…</p>`;
+    try {
+      // عند فتح #admin مباشرة لا تكون MENU محملة؛ لذلك نقرأ الأقسام من الجدول هنا.
+      const { data, error } = await sb.from("menu_items").select("category,emoji").order("id");
+      if (error) throw error;
+      const map = new Map();
+      (data || []).forEach((row) => {
+        const name = row.category || "أخرى";
+        if (!map.has(name)) map.set(name, { category:name, emoji:row.emoji || "🍽️" });
+      });
+      adminImageCategories = [...map.values()];
+      const images = settingJSON("categoryImages", {});
+      box.innerHTML = adminImageCategories.length ? adminImageCategories.map((cat, index) => {
+        const image = safeUrl(images[cat.category] || "");
+        return `<div class="m-item" data-category-image="${index}"><div class="m-head"><span class="m-emoji">${esc(cat.emoji)}</span><b>${esc(cat.category)}</b></div>${image ? `<img class="thumb category-preview" src="${esc(image)}" alt="معاينة ${esc(cat.category)}">` : `<p class="hint">لا توجد صورة مخصصة — سيظهر التدرج اللوني.</p>`}<label class="a-label">📱 ارفع صورة ${esc(cat.category)}</label><input class="a-input" type="file" accept="image/*" data-category-upload="${index}"><div class="a-btns">${image ? `<a class="a-btn ghost" href="${esc(image)}" target="_blank" rel="noopener">معاينة</a><button type="button" class="del-btn" data-action="delete-category-image" data-index="${index}">حذف الصورة</button>` : ""}</div></div>`;
+      }).join("") : `<p class="hint">أضف أصنافًا للمنيو أولًا لتظهر الأقسام هنا.</p>`;
+    } catch (err) {
+      console.error(err);
+      box.innerHTML = `<p class="a-msg">تعذر تحميل الأقسام — جرّب فتح تبويب الإعدادات مرة أخرى.</p>`;
+    }
   }
 
   async function saveCategoryImages(images, message) {
@@ -1724,7 +1740,7 @@
   }
 
   async function uploadCategoryImage(input) {
-    const cat = MENU[Number(input.dataset.categoryUpload)], file = input.files && input.files[0];
+    const cat = adminImageCategories[Number(input.dataset.categoryUpload)], file = input.files && input.files[0];
     if (!cat || !file) return;
     input.disabled = true;
     try {
