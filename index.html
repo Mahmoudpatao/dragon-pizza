@@ -446,10 +446,48 @@
   .hero.has-image::before { background:linear-gradient(180deg,rgba(0,0,0,.3) 0%,rgba(0,0,0,.04) 38%,rgba(0,0,0,.76) 100%); }
   @media (min-width:900px) { .hero { background-position:center 52%; border-radius:0 0 38px 38px; } }
 
+
+  /* تجربة الفتح والحركة الخفيفة */
+  .data-progress { position:fixed; top:0; right:0; left:0; height:3px; z-index:200; opacity:0; transform:scaleX(0); transform-origin:right; background:linear-gradient(90deg,var(--red),var(--gold)); transition:opacity .2s,transform .55s ease; }
+  .data-progress.loading { opacity:1; transform:scaleX(.72); animation:loadPulse .9s ease-in-out infinite alternate; }
+  .data-progress.done { opacity:0; transform:scaleX(1); }
+  @keyframes loadPulse { to { filter:brightness(1.35); transform:scaleX(.9); } }
+  .splash { position:fixed; inset:0; z-index:190; display:none; place-items:center; background:#151515; opacity:0; }
+  .splash.active { display:grid; animation:splashLife 1.15s ease both; }
+  .splash-mark { position:relative; width:126px; height:126px; overflow:hidden; border-radius:50%; animation:splashLogo .8s cubic-bezier(.2,.8,.2,1) both; }
+  .splash-mark img { width:100%; height:100%; object-fit:cover; border-radius:50%; }
+  .splash-mark span { position:absolute; inset:-30%; background:linear-gradient(110deg,transparent 35%,rgba(255,199,90,.75) 50%,transparent 65%); transform:translateX(130%); animation:logoShimmer .7s .2s ease-out both; }
+  @keyframes splashLogo { from { opacity:0; transform:scale(.72); } to { opacity:1; transform:scale(1); } }
+  @keyframes logoShimmer { to { transform:translateX(-130%); } }
+  @keyframes splashLife { 0%{opacity:0} 12%,75%{opacity:1} 100%{opacity:0;visibility:hidden} }
+  .hero-inner > * { opacity:0; transform:translateY(16px); }
+  .hero.entered .hero-inner > * { animation:fadeUp .48s ease forwards; }
+  .hero.entered .hero-inner > *:nth-child(2) { animation-delay:.08s; }
+  .hero.entered .hero-inner > *:nth-child(3) { animation-delay:.14s; }
+  .hero.entered .hero-inner > *:nth-child(4) { animation-delay:.2s; }
+  .hero.entered .hero-inner > *:nth-child(5) { animation-delay:.26s; }
+  @keyframes fadeUp { to { opacity:1; transform:none; } }
+  .category-card.reveal-ready { opacity:0; transform:translateY(18px); }
+  .category-card.revealed { animation:cardReveal .45s ease forwards; animation-delay:var(--reveal-delay,0ms); }
+  @keyframes cardReveal { to { opacity:1; transform:none; } }
+  .add:active,.modal-add:active,.send:active { transform:scale(.95); }
+  .header-cart.bump i,.fab.bump .count { animation:cartBounce .45s cubic-bezier(.2,.8,.3,1.4); }
+  @keyframes cartBounce { 50% { transform:scale(1.45) translateY(-2px); } }
+  .ripple-host { position:relative; overflow:hidden; }
+  .ripple-dot { position:absolute; border-radius:50%; background:rgba(255,255,255,.3); transform:scale(0); animation:ripple .5s ease-out; pointer-events:none; }
+  @keyframes ripple { to { transform:scale(4); opacity:0; } }
+  @media (prefers-reduced-motion:reduce) {
+    .splash { display:none !important; }
+    .hero-inner > *,.category-card.reveal-ready { opacity:1 !important; transform:none !important; animation:none !important; }
+    .data-progress.loading { animation:none; }
+  }
+
   noscript p { text-align: center; padding: 40px 20px; font-weight: 700; }
 </style>
 </head>
 <body>
+<div class="data-progress" id="dataProgress" aria-hidden="true"></div>
+<div class="splash" id="splash" aria-hidden="true"><div class="splash-mark"><img src="assets/dragon-pizza-logo.png" alt=""><span></span></div></div>
 <noscript><p>يجب تفعيل جافاسكربت لعرض المنيو والطلب أونلاين.</p></noscript>
 
 <!-- ======================= الموقع (للعملاء) ======================= -->
@@ -717,7 +755,25 @@
     return `<div class="grid">${card.repeat(8)}</div>`;
   }
 
+  function setDataLoading(loading) {
+    const bar = $("dataProgress");
+    bar.className = "data-progress " + (loading ? "loading" : "done");
+    if (!loading) setTimeout(() => { bar.className = "data-progress"; }, 350);
+  }
+
+  function runEntranceAnimations() {
+    requestAnimationFrame(() => document.querySelector(".hero").classList.add("entered"));
+    const cards = [...document.querySelectorAll(".category-card")];
+    if (!("IntersectionObserver" in window)) { cards.forEach((c) => c.classList.add("revealed")); return; }
+    const observer = new IntersectionObserver((entries) => entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      entry.target.classList.add("revealed"); observer.unobserve(entry.target);
+    }), { threshold:.12 });
+    cards.forEach((card, i) => { card.classList.add("reveal-ready"); card.style.setProperty("--reveal-delay", `${Math.min(i, 7) * 55}ms`); observer.observe(card); });
+  }
+
   async function loadSite() {
+    setDataLoading(true);
     $("menu").innerHTML = skeletonHTML();
     if (!sb) { renderLoadError("تعذر الاتصال بمكتبة البيانات."); return; }
 
@@ -750,9 +806,11 @@
 
       renderSite();
       renderCart();
+      setDataLoading(false);
     } catch (err) {
       console.error("loadSite:", err);
       renderLoadError("تعذر تحميل البيانات، تأكد من الاتصال بالإنترنت.");
+      setDataLoading(false);
     }
   }
 
@@ -975,6 +1033,7 @@
       $("backCategories").hidden = true;
     }
     setupScrollSpy();
+    runEntranceAnimations();
     setupGrowthTools();
     onTypeChange();
   }
@@ -1075,6 +1134,7 @@
     renderFab();
   }
 
+  let lastRenderedCartCount = 0;
   function renderFab() {
     const n = cartCount();
     $("fab").classList.toggle("show", n > 0);
@@ -1082,6 +1142,10 @@
     $("fabTotal").textContent = money(cartSubtotal());
     $("headerCartCount").textContent = n;
     $("headerCartTotal").textContent = "السلة";
+    if (n > lastRenderedCartCount) {
+      [$("fab"), document.querySelector(".header-cart")].forEach((el) => { if (!el) return; el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump"); });
+    }
+    lastRenderedCartCount = n;
   }
 
   function onTypeChange() {
@@ -2014,6 +2078,22 @@
   document.querySelectorAll(".tab").forEach((t) =>
     t.addEventListener("click", () => showTab(t.dataset.tab)));
   $("logoutBtn").addEventListener("click", logout);
+
+  // شاشة البداية تظهر مرة واحدة في الجلسة، ولا تظهر عند تفضيل تقليل الحركة
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches && !sessionStorage.getItem("dp_splash_seen")) {
+    sessionStorage.setItem("dp_splash_seen", "1");
+    $("splash").classList.add("active");
+    setTimeout(() => $("splash").remove(), 1200);
+  } else $("splash").remove();
+
+  document.addEventListener("pointerdown", (e) => {
+    const host = e.target.closest(".cta,.modal-add,.send,.a-btn,.category-card"); if (!host) return;
+    host.classList.add("ripple-host");
+    const rect = host.getBoundingClientRect(), size = Math.max(rect.width, rect.height);
+    const dot = document.createElement("span"); dot.className = "ripple-dot"; dot.style.width = dot.style.height = size + "px";
+    dot.style.right = (rect.right - e.clientX - size / 2) + "px"; dot.style.top = (e.clientY - rect.top - size / 2) + "px";
+    host.appendChild(dot); setTimeout(() => dot.remove(), 550);
+  });
 
   route(); // يحمّل الموقع أو اللوحة حسب الرابط الحالي
 })();
